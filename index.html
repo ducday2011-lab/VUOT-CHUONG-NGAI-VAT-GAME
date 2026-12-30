@@ -1,0 +1,4049 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vượt Chướng Ngại Vật - Đường Đua Lớp Học</title>
+  <meta name="description" content="Trò chơi chạy đua vượt chướng ngại vật ngẫu nhiên cho lớp học, chạy offline chuẩn tỉ lệ máy chiếu 16:9 với máy quay tự động zoom cận cảnh." />
+  <meta property="og:title" content="Vượt Chướng Ngại Vật - Đường Đua Lớp Học" />
+  <meta property="og:description" content="Trò chơi chạy đua vượt chướng ngại vật ngẫu nhiên cho lớp học, chạy offline chuẩn tỉ lệ máy chiếu 16:9 với máy quay tự động zoom cận cảnh." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/png" href="/assets/aistudio/cc169a60-469b-4a71-94d3-dd721d348303_f2d2321c.png" />
+  <style>
+    /* =====================================================================
+       16:9 PROJECTOR SCALING SYSTEM (100% OFFLINE, ZERO CDN / LIBRARIES)
+       100 * var(--u) = Stage Width | 56.25 * var(--u) = Stage Height
+    ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    :root {
+      --u: min(1vw, 1.7777778vh);
+      --font-main: "SF Pro Rounded", "Segoe UI", "Nunito", "Quicksand", "Tahoma", Arial, sans-serif;
+      --ink-dark: #172554;
+      --ink-body: #1e293b;
+      --ink-muted: #475569;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #1e40af 0%, #0f172a 100%);
+      font-family: var(--font-main);
+      color: var(--ink-body);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 16:9 Stage */
+    #game-stage {
+      position: relative;
+      width: calc(100 * var(--u));
+      height: calc(56.25 * var(--u));
+      overflow: hidden;
+      background: linear-gradient(180deg, #38bdf8 0%, #7dd3fc 42%, #bae6fd 58%, #4ade80 58.2%, #22c55e 100%);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      isolation: isolate;
+    }
+
+    #confetti-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 95;
+    }
+
+    /* =====================================================================
+       TOP CONTROL BAR
+    ===================================================================== */
+    .top-bar {
+      position: relative;
+      z-index: 30;
+      height: calc(5.2 * var(--u));
+      padding: 0 calc(1.6 * var(--u));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(1.2 * var(--u));
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(240, 249, 255, 0.94) 100%);
+      border-bottom: calc(0.2 * var(--u)) solid rgba(2, 132, 199, 0.22);
+      box-shadow: 0 calc(0.25 * var(--u)) calc(0.8 * var(--u)) rgba(15, 23, 42, 0.08);
+      flex-shrink: 0;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: calc(0.85 * var(--u));
+      min-width: 0;
+    }
+
+    .brand-logo {
+      height: calc(4.7 * var(--u));
+      width: auto;
+      max-width: calc(14 * var(--u));
+      object-fit: contain;
+      display: block;
+      flex-shrink: 0;
+      filter: drop-shadow(0 calc(0.14 * var(--u)) calc(0.26 * var(--u)) rgba(15, 23, 42, 0.18));
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .hero-logo-overlay {
+      position: absolute;
+      top: calc(1.2 * var(--u));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 16;
+      pointer-events: none;
+      display: flex;
+      justify-content: center;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .hero-logo-overlay.is-hidden {
+      opacity: 0;
+      transform: translateX(-50%) scale(0.92);
+    }
+
+    .hero-logo-img {
+      width: calc(27 * var(--u));
+      height: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 calc(0.5 * var(--u)) calc(1.1 * var(--u)) rgba(15, 23, 42, 0.28));
+      animation: heroLogoFloat 3.4s ease-in-out infinite;
+    }
+
+    @keyframes heroLogoFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(calc(-0.45 * var(--u))); }
+    }
+
+    .top-meta {
+      display: flex;
+      align-items: center;
+      gap: calc(0.55 * var(--u));
+      font-size: calc(1.12 * var(--u));
+      font-weight: 700;
+      color: #0369a1;
+      white-space: nowrap;
+    }
+
+    .top-meta-sep {
+      color: #94a3b8;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: calc(0.55 * var(--u));
+      flex-shrink: 0;
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(0.4 * var(--u));
+      height: calc(3.35 * var(--u));
+      padding: 0 calc(0.95 * var(--u));
+      border-radius: calc(0.8 * var(--u));
+      border: calc(0.16 * var(--u)) solid #cbd5e1;
+      background: #ffffff;
+      color: var(--ink-dark);
+      font-family: var(--font-main);
+      font-size: calc(1.06 * var(--u));
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 calc(0.2 * var(--u)) 0 #cbd5e1;
+      transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: #f0f9ff;
+      border-color: #38bdf8;
+      transform: translateY(calc(-0.08 * var(--u)));
+    }
+
+    .ctrl-btn:active {
+      transform: translateY(calc(0.12 * var(--u)));
+      box-shadow: none;
+    }
+
+    .ctrl-btn.is-muted {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+      box-shadow: 0 calc(0.2 * var(--u)) 0 #fca5a5;
+    }
+
+    .ctrl-btn.btn-cam-active {
+      background: #e0f2fe;
+      border-color: #38bdf8;
+      color: #0369a1;
+      box-shadow: 0 calc(0.2 * var(--u)) 0 #7dd3fc;
+    }
+
+    .ctrl-btn.btn-settings {
+      background: #fef3c7;
+      border-color: #fbbf24;
+      color: #92400e;
+      box-shadow: 0 calc(0.2 * var(--u)) 0 #f59e0b;
+    }
+
+    .ctrl-btn.btn-reset {
+      background: #fff1f2;
+      border-color: #fda4af;
+      color: #be123c;
+      box-shadow: 0 calc(0.2 * var(--u)) 0 #fb7185;
+    }
+
+    .ctrl-icon {
+      width: calc(1.45 * var(--u));
+      height: calc(1.45 * var(--u));
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       MAIN ARENA: BROADCAST RACE VIEWPORT + LIVE LEADERBOARD
+    ===================================================================== */
+    .arena-main {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      min-height: 0;
+      padding: calc(1.0 * var(--u)) calc(1.4 * var(--u)) calc(0.7 * var(--u));
+      display: flex;
+      align-items: stretch;
+      gap: calc(1.1 * var(--u));
+    }
+
+    .broadcast-frame {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      border: calc(0.28 * var(--u)) solid #ffffff;
+      border-radius: calc(1.6 * var(--u));
+      box-shadow: 0 calc(0.65 * var(--u)) calc(2 * var(--u)) rgba(15, 23, 42, 0.22);
+      overflow: hidden;
+      background: #38bdf8;
+    }
+
+    /* Top Live Progress Minimap (always visible even during tight camera zoom) */
+    .minimap-strip {
+      position: relative;
+      z-index: 25;
+      height: calc(3.8 * var(--u));
+      padding: 0 calc(1.4 * var(--u));
+      background: rgba(15, 23, 42, 0.88);
+      border-bottom: calc(0.16 * var(--u)) solid rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      gap: calc(1.1 * var(--u));
+      flex-shrink: 0;
+    }
+
+    .minimap-tag {
+      font-size: calc(1.02 * var(--u));
+      font-weight: 900;
+      color: #facc15;
+      white-space: nowrap;
+      letter-spacing: 0.02em;
+    }
+
+    .minimap-rail {
+      position: relative;
+      flex: 1;
+      height: calc(1.15 * var(--u));
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: calc(1 * var(--u));
+      border: calc(0.1 * var(--u)) solid rgba(255, 255, 255, 0.25);
+    }
+
+    .minimap-cam-window {
+      position: absolute;
+      top: calc(-0.35 * var(--u));
+      bottom: calc(-0.35 * var(--u));
+      left: 0;
+      width: 28%;
+      border: calc(0.16 * var(--u)) solid #facc15;
+      background: rgba(250, 204, 21, 0.15);
+      border-radius: calc(0.4 * var(--u));
+      pointer-events: none;
+    }
+
+    .minimap-dot {
+      position: absolute;
+      top: 50%;
+      width: calc(1.05 * var(--u));
+      height: calc(1.05 * var(--u));
+      border-radius: 50%;
+      border: calc(0.14 * var(--u)) solid #ffffff;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      box-shadow: 0 0 calc(0.35 * var(--u)) rgba(0, 0, 0, 0.5);
+    }
+
+    .minimap-dot.is-leader {
+      width: calc(1.4 * var(--u));
+      height: calc(1.4 * var(--u));
+      z-index: 5;
+      border-color: #facc15;
+      box-shadow: 0 0 calc(0.6 * var(--u)) #facc15;
+    }
+
+    .minimap-timer {
+      font-size: calc(1.22 * var(--u));
+      font-weight: 900;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      min-width: calc(6.2 * var(--u));
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    /* Camera Viewport */
+    .camera-viewport {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      background: linear-gradient(180deg, #38bdf8 0%, #93c5fd 46%, #4ade80 46.2%, #22c55e 100%);
+    }
+
+    /* GPU-accelerated Race Canvas (crisp 60fps cartoon world, obstacles, chibi runners, dust, parallax, camera zoom) */
+    #race-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* Broadcast Camera HUD Overlay (Viewfinder + Live Director Caption + Speed Lines) */
+    .cam-hud {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .cam-corner {
+      position: absolute;
+      width: calc(2.4 * var(--u));
+      height: calc(2.4 * var(--u));
+      border-color: rgba(255, 255, 255, 0.85);
+      border-style: solid;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      filter: drop-shadow(0 0 calc(0.25 * var(--u)) rgba(15, 23, 42, 0.45));
+    }
+
+    .cam-hud.is-zoomed .cam-corner {
+      opacity: 1;
+    }
+
+    .cam-corner.tl { top: calc(1.1 * var(--u)); left: calc(1.1 * var(--u)); border-width: calc(0.26 * var(--u)) 0 0 calc(0.26 * var(--u)); border-top-left-radius: calc(0.45 * var(--u)); }
+    .cam-corner.tr { top: calc(1.1 * var(--u)); right: calc(1.1 * var(--u)); border-width: calc(0.26 * var(--u)) calc(0.26 * var(--u)) 0 0; border-top-right-radius: calc(0.45 * var(--u)); }
+    .cam-corner.bl { bottom: calc(1.1 * var(--u)); left: calc(1.1 * var(--u)); border-width: 0 0 calc(0.26 * var(--u)) calc(0.26 * var(--u)); border-bottom-left-radius: calc(0.45 * var(--u)); }
+    .cam-corner.br { bottom: calc(1.1 * var(--u)); right: calc(1.1 * var(--u)); border-width: 0 calc(0.26 * var(--u)) calc(0.26 * var(--u)) 0; border-bottom-right-radius: calc(0.45 * var(--u)); }
+
+    .cam-caption-bar {
+      position: absolute;
+      left: calc(1.5 * var(--u));
+      bottom: calc(1.2 * var(--u));
+      display: flex;
+      align-items: center;
+      gap: calc(0.75 * var(--u));
+      padding: calc(0.55 * var(--u)) calc(1.15 * var(--u));
+      border-radius: calc(0.95 * var(--u));
+      background: rgba(15, 23, 42, 0.86);
+      border: calc(0.16 * var(--u)) solid rgba(250, 204, 21, 0.88);
+      color: #ffffff;
+      box-shadow: 0 calc(0.4 * var(--u)) calc(1.2 * var(--u)) rgba(15, 23, 42, 0.38);
+      opacity: 0;
+      transform: translateY(calc(0.6 * var(--u)));
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .cam-hud.has-caption .cam-caption-bar {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .cam-caption-icon {
+      width: calc(1.85 * var(--u));
+      height: calc(1.85 * var(--u));
+      color: #facc15;
+      flex-shrink: 0;
+    }
+
+    .cam-caption-title {
+      font-size: calc(1.2 * var(--u));
+      font-weight: 900;
+      color: #fef08a;
+      line-height: 1.15;
+    }
+
+    .cam-caption-sub {
+      font-size: calc(1.02 * var(--u));
+      font-weight: 700;
+      color: #e2e8f0;
+      line-height: 1.15;
+    }
+
+    /* Countdown Overlay (3 - 2 - 1 - CHẠY!) */
+    .countdown-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.28);
+      pointer-events: none;
+    }
+
+    .countdown-overlay.is-open {
+      display: flex;
+    }
+
+    .countdown-text {
+      font-size: calc(12 * var(--u));
+      font-weight: 900;
+      color: #fef08a;
+      -webkit-text-stroke: calc(0.42 * var(--u)) #92400e;
+      text-shadow: 0 calc(0.8 * var(--u)) calc(2 * var(--u)) rgba(15, 23, 42, 0.55);
+      animation: countdownPop 0.72s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes countdownPop {
+      0% { opacity: 0; transform: scale(1.7); }
+      35% { opacity: 1; transform: scale(0.95); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    /* =====================================================================
+       RIGHT LIVE LEADERBOARD PANEL
+    ===================================================================== */
+    .leaderboard-panel {
+      width: calc(21 * var(--u));
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.95);
+      border: calc(0.24 * var(--u)) solid #ffffff;
+      border-radius: calc(1.5 * var(--u));
+      box-shadow: 0 calc(0.6 * var(--u)) calc(1.6 * var(--u)) rgba(15, 23, 42, 0.16);
+      overflow: hidden;
+    }
+
+    .lb-header {
+      padding: calc(0.9 * var(--u)) calc(1.1 * var(--u));
+      background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+      border-bottom: calc(0.14 * var(--u)) solid #bfdbfe;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .lb-title {
+      font-size: calc(1.32 * var(--u));
+      font-weight: 900;
+      color: var(--ink-dark);
+    }
+
+    .lb-count {
+      font-size: calc(1.02 * var(--u));
+      font-weight: 800;
+      color: #0369a1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lb-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: calc(0.55 * var(--u));
+      display: flex;
+      flex-direction: column;
+      gap: calc(0.38 * var(--u));
+    }
+
+    .lb-row {
+      display: flex;
+      align-items: center;
+      gap: calc(0.5 * var(--u));
+      padding: calc(0.45 * var(--u)) calc(0.62 * var(--u));
+      border-radius: calc(0.75 * var(--u));
+      background: #f8fafc;
+      border: calc(0.12 * var(--u)) solid #e2e8f0;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .lb-row:hover {
+      background: #eff6ff;
+      border-color: #60a5fa;
+    }
+
+    .lb-row.is-first {
+      background: #fefce8;
+      border-color: #facc15;
+    }
+
+    .lb-row.is-tracked {
+      background: #fff7ed;
+      border-color: #f97316;
+    }
+
+    .lb-rank {
+      width: calc(2.1 * var(--u));
+      text-align: center;
+      font-size: calc(1.12 * var(--u));
+      font-weight: 900;
+      color: #64748b;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .lb-rank.r1 { color: #d97706; }
+    .lb-rank.r2 { color: #475569; }
+    .lb-rank.r3 { color: #b45309; }
+
+    .lb-swatch {
+      width: calc(1.25 * var(--u));
+      height: calc(1.25 * var(--u));
+      border-radius: 50%;
+      border: calc(0.14 * var(--u)) solid #ffffff;
+      box-shadow: 0 0 0 calc(0.1 * var(--u)) rgba(15, 23, 42, 0.15);
+      flex-shrink: 0;
+    }
+
+    .lb-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .lb-name {
+      font-size: calc(1.12 * var(--u));
+      font-weight: 800;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lb-bar-wrap {
+      margin-top: calc(0.2 * var(--u));
+      height: calc(0.4 * var(--u));
+      background: #e2e8f0;
+      border-radius: calc(0.4 * var(--u));
+      overflow: hidden;
+    }
+
+    .lb-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e, #16a34a);
+      border-radius: calc(0.4 * var(--u));
+    }
+
+    .lb-pct {
+      font-size: calc(1.05 * var(--u));
+      font-weight: 900;
+      color: #15803d;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .lb-hint {
+      padding: calc(0.45 * var(--u)) calc(0.75 * var(--u));
+      font-size: calc(0.95 * var(--u));
+      font-weight: 700;
+      color: #64748b;
+      text-align: center;
+      border-top: calc(0.1 * var(--u)) solid #e2e8f0;
+      background: #f8fafc;
+    }
+
+    /* =====================================================================
+       BOTTOM ACTION DOCK
+    ===================================================================== */
+    .bottom-dock {
+      position: relative;
+      z-index: 25;
+      height: calc(7.4 * var(--u));
+      padding: 0 calc(1.8 * var(--u)) calc(0.75 * var(--u));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(1.4 * var(--u));
+      flex-shrink: 0;
+    }
+
+    .dock-card {
+      width: calc(27.5 * var(--u));
+      height: calc(5.9 * var(--u));
+      padding: 0 calc(1.25 * var(--u));
+      background: rgba(255, 255, 255, 0.94);
+      border: calc(0.2 * var(--u)) solid #ffffff;
+      border-radius: calc(1.25 * var(--u));
+      box-shadow: 0 calc(0.35 * var(--u)) calc(1 * var(--u)) rgba(15, 23, 42, 0.14);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: calc(0.2 * var(--u));
+    }
+
+    .dock-card.is-clickable {
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+
+    .dock-card.is-clickable:hover {
+      transform: translateY(calc(-0.1 * var(--u)));
+      border-color: #38bdf8;
+    }
+
+    .dock-kicker {
+      font-size: calc(0.98 * var(--u));
+      font-weight: 800;
+      color: #64748b;
+    }
+
+    .dock-main-val {
+      font-size: calc(1.52 * var(--u));
+      font-weight: 900;
+      color: var(--ink-dark);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dock-sub-val {
+      font-size: calc(1.0 * var(--u));
+      font-weight: 700;
+      color: #0369a1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cta-group {
+      display: flex;
+      align-items: center;
+      gap: calc(0.9 * var(--u));
+    }
+
+    .cta-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(0.8 * var(--u));
+      min-width: calc(30 * var(--u));
+      height: calc(6.1 * var(--u));
+      padding: 0 calc(2.4 * var(--u));
+      border-radius: calc(1.5 * var(--u));
+      border: calc(0.25 * var(--u)) solid #ffffff;
+      background: linear-gradient(180deg, #22c55e 0%, #16a34a 55%, #15803d 100%);
+      color: #ffffff;
+      font-family: var(--font-main);
+      font-size: calc(2.05 * var(--u));
+      font-weight: 900;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 calc(0.5 * var(--u)) 0 #166534, 0 calc(0.85 * var(--u)) calc(1.8 * var(--u)) rgba(22, 101, 52, 0.35);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .cta-primary.is-running {
+      background: linear-gradient(180deg, #fb923c 0%, #f97316 55%, #ea580c 100%);
+      box-shadow: 0 calc(0.5 * var(--u)) 0 #c2410c, 0 calc(0.85 * var(--u)) calc(1.8 * var(--u)) rgba(194, 65, 12, 0.35);
+    }
+
+    .cta-primary:hover:not(:disabled) {
+      transform: translateY(calc(-0.15 * var(--u)));
+      filter: brightness(1.05);
+    }
+
+    .cta-primary:active:not(:disabled) {
+      transform: translateY(calc(0.32 * var(--u)));
+      box-shadow: none;
+    }
+
+    .cta-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .cta-secondary-cam {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(0.55 * var(--u));
+      height: calc(5.8 * var(--u));
+      padding: 0 calc(1.4 * var(--u));
+      border-radius: calc(1.3 * var(--u));
+      border: calc(0.22 * var(--u)) solid #ffffff;
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      color: #ffffff;
+      font-family: var(--font-main);
+      font-size: calc(1.35 * var(--u));
+      font-weight: 900;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 calc(0.42 * var(--u)) 0 #0369a1;
+      transition: transform 0.14s ease;
+    }
+
+    .cta-secondary-cam:hover {
+      transform: translateY(calc(-0.12 * var(--u)));
+    }
+
+    .cta-secondary-cam:active {
+      transform: translateY(calc(0.25 * var(--u)));
+      box-shadow: none;
+    }
+
+    /* =====================================================================
+       MODALS (VICTORY, SETTINGS, CONFIRM)
+    ===================================================================== */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 70;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: calc(2 * var(--u));
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+      animation: fadeBackdrop 0.18s ease-out;
+    }
+
+    @keyframes fadeBackdrop {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-box {
+      position: relative;
+      background: #ffffff;
+      border: calc(0.32 * var(--u)) solid #bae6fd;
+      border-radius: calc(2 * var(--u));
+      box-shadow: 0 calc(1.5 * var(--u)) calc(4 * var(--u)) rgba(15, 23, 42, 0.38);
+      animation: popModal 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+      max-height: calc(52 * var(--u));
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @keyframes popModal {
+      from { opacity: 0; transform: scale(0.92) translateY(calc(1.2 * var(--u))); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* Victory Modal */
+    .victory-card {
+      width: calc(74 * var(--u));
+      border-color: #f59e0b;
+      background: linear-gradient(180deg, #fffbeb 0%, #ffffff 42%);
+    }
+
+    .victory-banner {
+      padding: calc(1.8 * var(--u)) calc(2.4 * var(--u)) calc(1.2 * var(--u));
+      text-align: center;
+      border-bottom: calc(0.16 * var(--u)) solid #fde68a;
+    }
+
+    .victory-podium {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: calc(1.6 * var(--u));
+      margin-bottom: calc(1 * var(--u));
+    }
+
+    .podium-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: calc(18 * var(--u));
+    }
+
+    .podium-avatar {
+      width: calc(6.5 * var(--u));
+      height: calc(6.5 * var(--u));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .podium-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .podium-slot.p1 .podium-avatar {
+      width: calc(8.4 * var(--u));
+      height: calc(8.4 * var(--u));
+    }
+
+    .podium-name {
+      font-size: calc(1.38 * var(--u));
+      font-weight: 900;
+      color: var(--ink-dark);
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: calc(0.3 * var(--u));
+    }
+
+    .podium-slot.p1 .podium-name {
+      font-size: calc(1.75 * var(--u));
+      color: #b45309;
+    }
+
+    .podium-step {
+      width: 100%;
+      border-radius: calc(0.8 * var(--u)) calc(0.8 * var(--u)) 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: calc(1.6 * var(--u));
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .podium-slot.p1 .podium-step { height: calc(5.2 * var(--u)); background: linear-gradient(180deg, #facc15, #d97706); }
+    .podium-slot.p2 .podium-step { height: calc(3.8 * var(--u)); background: linear-gradient(180deg, #94a3b8, #64748b); }
+    .podium-slot.p3 .podium-step { height: calc(3.0 * var(--u)); background: linear-gradient(180deg, #fb923c, #c2410c); }
+
+    .victory-kicker {
+      font-size: calc(1.35 * var(--u));
+      font-weight: 800;
+      color: #b45309;
+    }
+
+    .victory-body {
+      padding: calc(1.2 * var(--u)) calc(2.4 * var(--u)) calc(1.6 * var(--u));
+      display: flex;
+      flex-direction: column;
+      gap: calc(1.1 * var(--u));
+      min-height: 0;
+      flex: 1;
+    }
+
+    .victory-table-wrap {
+      max-height: calc(16.5 * var(--u));
+      overflow-y: auto;
+      border: calc(0.14 * var(--u)) solid #e2e8f0;
+      border-radius: calc(1 * var(--u));
+    }
+
+    .victory-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: calc(1.26 * var(--u));
+    }
+
+    .victory-table th {
+      position: sticky;
+      top: 0;
+      background: #f1f5f9;
+      padding: calc(0.65 * var(--u)) calc(1 * var(--u));
+      text-align: left;
+      font-weight: 800;
+      color: #334155;
+      border-bottom: calc(0.12 * var(--u)) solid #cbd5e1;
+    }
+
+    .victory-table td {
+      padding: calc(0.58 * var(--u)) calc(1 * var(--u));
+      border-bottom: calc(0.08 * var(--u)) solid #e2e8f0;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .victory-table tr:nth-child(1) td {
+      background: #fef9c3;
+      color: #92400e;
+      font-weight: 900;
+    }
+
+    .victory-footer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(1.2 * var(--u));
+    }
+
+    .btn-big-action {
+      padding: calc(0.95 * var(--u)) calc(2.2 * var(--u));
+      border-radius: calc(1.1 * var(--u));
+      border: none;
+      background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+      color: #ffffff;
+      font-family: var(--font-main);
+      font-size: calc(1.5 * var(--u));
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 calc(0.32 * var(--u)) 0 #15803d;
+      white-space: nowrap;
+    }
+
+    .btn-big-action.btn-secondary {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      box-shadow: 0 calc(0.32 * var(--u)) 0 #0369a1;
+    }
+
+    /* Settings Modal */
+    .settings-card {
+      width: calc(78 * var(--u));
+      height: calc(47 * var(--u));
+      border-color: #38bdf8;
+    }
+
+    .settings-header {
+      padding: calc(1.3 * var(--u)) calc(2 * var(--u));
+      background: #f0f9ff;
+      border-bottom: calc(0.16 * var(--u)) solid #bae6fd;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .settings-title {
+      font-size: calc(1.9 * var(--u));
+      font-weight: 900;
+      color: var(--ink-dark);
+    }
+
+    .modal-close-btn {
+      width: calc(3.2 * var(--u));
+      height: calc(3.2 * var(--u));
+      border-radius: calc(0.8 * var(--u));
+      border: calc(0.14 * var(--u)) solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: calc(1.55 * var(--u));
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .settings-content {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: calc(1.6 * var(--u)) calc(2 * var(--u));
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1.05fr 1.15fr;
+      gap: calc(2 * var(--u));
+    }
+
+    .form-section {
+      display: flex;
+      flex-direction: column;
+      gap: calc(1.15 * var(--u));
+    }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: calc(1.22 * var(--u));
+      font-weight: 800;
+      color: var(--ink-dark);
+      margin-bottom: calc(0.4 * var(--u));
+    }
+
+    .field-sub {
+      font-size: calc(1.04 * var(--u));
+      font-weight: 700;
+      color: #0284c7;
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: calc(0.8 * var(--u));
+    }
+
+    .mode-card-btn {
+      padding: calc(0.9 * var(--u)) calc(1.05 * var(--u));
+      border-radius: calc(0.95 * var(--u));
+      border: calc(0.18 * var(--u)) solid #cbd5e1;
+      background: #f8fafc;
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--font-main);
+    }
+
+    .mode-card-btn.is-selected {
+      background: #eff6ff;
+      border-color: #0284c7;
+      box-shadow: 0 0 0 calc(0.16 * var(--u)) rgba(2, 132, 199, 0.18);
+    }
+
+    .mode-card-title {
+      font-size: calc(1.28 * var(--u));
+      font-weight: 900;
+      color: var(--ink-dark);
+    }
+
+    .mode-card-desc {
+      font-size: calc(1.0 * var(--u));
+      font-weight: 600;
+      color: #64748b;
+      margin-top: calc(0.2 * var(--u));
+    }
+
+    .text-input, .select-input, .textarea-input {
+      width: 100%;
+      padding: calc(0.75 * var(--u)) calc(1 * var(--u));
+      border-radius: calc(0.8 * var(--u));
+      border: calc(0.15 * var(--u)) solid #cbd5e1;
+      font-family: var(--font-main);
+      font-size: calc(1.2 * var(--u));
+      font-weight: 600;
+      color: #0f172a;
+      background: #ffffff;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .textarea-input {
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .team-names-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: calc(0.6 * var(--u));
+      margin-top: calc(0.6 * var(--u));
+    }
+
+    .small-btn {
+      padding: calc(0.45 * var(--u)) calc(0.85 * var(--u));
+      border-radius: calc(0.6 * var(--u));
+      border: calc(0.12 * var(--u)) solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      font-family: var(--font-main);
+      font-size: calc(1.05 * var(--u));
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .small-btn:hover { background: #f1f5f9; }
+    .small-btn.danger { color: #dc2626; border-color: #fca5a5; }
+    .small-btn.primary { background: #0284c7; color: #ffffff; border-color: #0284c7; }
+
+    .settings-footer {
+      padding: calc(1.1 * var(--u)) calc(2 * var(--u));
+      background: #f8fafc;
+      border-top: calc(0.14 * var(--u)) solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(1 * var(--u));
+    }
+
+    .settings-footer-note {
+      font-size: calc(1.08 * var(--u));
+      font-weight: 700;
+      color: #64748b;
+    }
+
+    .settings-footer-btns {
+      display: flex;
+      gap: calc(0.8 * var(--u));
+    }
+
+    /* Confirm Dialog */
+    .confirm-card {
+      width: calc(44 * var(--u));
+      padding: calc(2.4 * var(--u));
+      text-align: center;
+      align-items: center;
+      border-color: #fda4af;
+    }
+
+    .confirm-title {
+      font-size: calc(1.95 * var(--u));
+      font-weight: 900;
+      color: var(--ink-dark);
+      margin-bottom: calc(0.7 * var(--u));
+    }
+
+    .confirm-msg {
+      font-size: calc(1.32 * var(--u));
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: calc(1.8 * var(--u));
+      line-height: 1.4;
+    }
+
+    .confirm-btns {
+      display: flex;
+      gap: calc(1 * var(--u));
+      justify-content: center;
+    }
+
+    /* Toast */
+    .toast-banner {
+      position: absolute;
+      top: calc(6.2 * var(--u));
+      left: 50%;
+      transform: translate(-50%, calc(-1.5 * var(--u)));
+      z-index: 100;
+      padding: calc(0.8 * var(--u)) calc(1.7 * var(--u));
+      border-radius: calc(1 * var(--u));
+      background: #0f172a;
+      color: #ffffff;
+      font-size: calc(1.3 * var(--u));
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      box-shadow: 0 calc(0.6 * var(--u)) calc(1.5 * var(--u)) rgba(15, 23, 42, 0.35);
+      white-space: nowrap;
+    }
+
+    .toast-banner.is-shown {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    .toast-banner.is-success { background: #15803d; }
+    .toast-banner.is-error { background: #b91c1c; }
+  </style>
+</head>
+<body>
+  <div id="game-stage" role="application" aria-label="Đường Đua Vượt Chướng Ngại Vật">
+    <canvas id="confetti-canvas"></canvas>
+    <div id="toast-banner" class="toast-banner" role="status" aria-live="polite"></div>
+
+    <!-- ===============================================================
+         TOP CONTROL BAR
+    =============================================================== -->
+    <header class="top-bar">
+      <div class="brand-group">
+        <img class="brand-logo" src="/assets/aistudio/cc169a60-469b-4a71-94d3-dd721d348303_f2d2321c.png" alt="Logo Vượt Chướng Ngại Vật" />
+        <h1 class="sr-only">Vượt Chướng Ngại Vật</h1>
+      </div>
+
+      <div class="top-meta" id="top-meta-text">Trò chơi được tạo bởi SlideLab</div>
+
+      <div class="top-controls">
+        <button type="button" class="ctrl-btn" id="btn-sound" title="Bật hoặc tắt âm thanh">
+          <svg class="ctrl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <span id="label-sound">Âm thanh: Bật</span>
+        </button>
+
+        <button type="button" class="ctrl-btn" id="btn-fullscreen" title="Bật hoặc tắt toàn màn hình">
+          <svg class="ctrl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+          <span id="label-fullscreen">Toàn màn hình</span>
+        </button>
+
+        <button type="button" class="ctrl-btn btn-settings" id="btn-settings" title="Cài đặt danh sách học sinh, đội và đường đua">
+          <svg class="ctrl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Cài đặt</span>
+        </button>
+
+        <button type="button" class="ctrl-btn btn-reset" id="btn-reset" title="Đặt lại cuộc đua với chướng ngại vật ngẫu nhiên mới">
+          <svg class="ctrl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="1 4 1 10 7 10"></polyline>
+            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+          </svg>
+          <span>Đua lại</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ===============================================================
+         MAIN BROADCAST RACE ARENA
+    =============================================================== -->
+    <main class="arena-main">
+      <section class="broadcast-frame" aria-label="Đường đua trực tiếp">
+        <!-- Live Minimap Strip -->
+        <div class="minimap-strip">
+          <span class="minimap-tag">XUẤT PHÁT</span>
+          <div class="minimap-rail" id="minimap-rail">
+            <div class="minimap-cam-window" id="minimap-cam-window"></div>
+          </div>
+          <span class="minimap-tag">ĐÍCH</span>
+          <span class="minimap-timer" id="race-clock">00.0s</span>
+        </div>
+
+        <!-- Camera Viewport & 60fps Canvas -->
+        <div class="camera-viewport" id="camera-viewport">
+          <canvas id="race-canvas"></canvas>
+
+          <!-- Broadcast Camera Viewfinder & Lower-Third Caption -->
+          <div class="cam-hud" id="cam-hud">
+            <div class="cam-corner tl"></div>
+            <div class="cam-corner tr"></div>
+            <div class="cam-corner bl"></div>
+            <div class="cam-corner br"></div>
+            <div class="cam-caption-bar">
+              <svg class="cam-caption-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 7l-7 5 7 5V7z"></path>
+                <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+              </svg>
+              <div>
+                <div class="cam-caption-title" id="cam-caption-title">MÁY QUAY ĐƯỜNG ĐUA</div>
+                <div class="cam-caption-sub" id="cam-caption-sub">Sẵn sàng tại vạch xuất phát</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pre-Race Game Logo Hero Emblem (smoothly fades out when race starts) -->
+          <div class="hero-logo-overlay" id="hero-logo-overlay" aria-hidden="true">
+            <img class="hero-logo-img" src="/assets/aistudio/cc169a60-469b-4a71-94d3-dd721d348303_f2d2321c.png" alt="Vượt Chướng Ngại Vật" />
+          </div>
+
+          <!-- 3 - 2 - 1 - CHẠY! Overlay -->
+          <div class="countdown-overlay" id="countdown-overlay">
+            <div class="countdown-text" id="countdown-text">3</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Real-Time Leaderboard -->
+      <aside class="leaderboard-panel" aria-label="Bảng xếp hạng trực tiếp">
+        <div class="lb-header">
+          <span class="lb-title">Xếp Hạng Trực Tiếp</span>
+          <span class="lb-count" id="lb-count-text">10 HS</span>
+        </div>
+        <div class="lb-list" id="lb-list"></div>
+        <div class="lb-hint">Bấm vào tên để máy quay zoom theo</div>
+      </aside>
+    </main>
+
+    <!-- ===============================================================
+         BOTTOM ACTION DOCK
+    =============================================================== -->
+    <footer class="bottom-dock">
+      <div class="cta-group">
+        <button type="button" class="cta-primary" id="btn-start-race">
+          <span id="btn-start-label">BẮT ĐẦU CHẠY ĐUA!</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- ===============================================================
+         VICTORY PODIUM MODAL
+    =============================================================== -->
+    <div class="modal-backdrop" id="modal-victory" role="dialog" aria-modal="true" aria-labelledby="victory-kicker">
+      <div class="modal-box victory-card">
+        <div class="victory-banner">
+          <div class="victory-podium" id="victory-podium"></div>
+          <div class="victory-kicker" id="victory-kicker">CHÚC MỪNG CÁC NHÀ VÔ ĐỊCH VƯỢT CHƯỚNG NGẠI VẬT!</div>
+        </div>
+
+        <div class="victory-body">
+          <div class="victory-table-wrap">
+            <table class="victory-table">
+              <thead>
+                <tr>
+                  <th style="width:16%;">Hạng</th>
+                  <th style="width:44%;">Học sinh / Đội</th>
+                  <th style="width:20%;">Tiến độ</th>
+                  <th style="width:20%;">Thời gian</th>
+                </tr>
+              </thead>
+              <tbody id="victory-ranking-body"></tbody>
+            </table>
+          </div>
+
+          <div class="victory-footer">
+            <button type="button" class="btn-big-action" id="btn-victory-restart">Đua ván mới (Chướng ngại vật mới)</button>
+            <button type="button" class="btn-big-action btn-secondary" id="btn-victory-close">Xem lại đường đua</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===============================================================
+         TEACHER SETTINGS MODAL (NO QUIZ — PURE RACE SETTINGS)
+    =============================================================== -->
+    <div class="modal-backdrop" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+      <div class="modal-box settings-card">
+        <div class="settings-header">
+          <h2 class="settings-title" id="settings-modal-title">Cài đặt Đường Đua &amp; Danh Sách Lớp</h2>
+          <button type="button" class="modal-close-btn" id="btn-close-settings" aria-label="Đóng cài đặt">✕</button>
+        </div>
+
+        <div class="settings-content">
+          <div class="form-grid-2">
+            <div class="form-section">
+              <div>
+                <div class="field-label">Chọn chế độ thi đấu</div>
+                <div class="mode-switch">
+                  <button type="button" class="mode-card-btn is-selected" id="mode-btn-individual">
+                    <div class="mode-card-title">Chạy Cá nhân</div>
+                    <div class="mode-card-desc">Tất cả học sinh cùng xuất phát và tranh tài trên đường đua (5–45+ em).</div>
+                  </button>
+                  <button type="button" class="mode-card-btn" id="mode-btn-team">
+                    <div class="mode-card-title">Chạy Theo đội / tổ</div>
+                    <div class="mode-card-desc">Chia thành 2 đến 6 đội thi chạy tiếp sức vượt chướng ngại vật.</div>
+                  </button>
+                </div>
+              </div>
+
+              <div id="team-config-block" style="display:none;">
+                <div class="field-label">
+                  <span>Số đội thi đấu</span>
+                  <span class="field-sub">2 đến 6 đội</span>
+                </div>
+                <select class="select-input" id="input-team-count">
+                  <option value="2">2 đội</option>
+                  <option value="3">3 đội</option>
+                  <option value="4" selected>4 đội</option>
+                  <option value="5">5 đội</option>
+                  <option value="6">6 đội</option>
+                </select>
+                <div class="team-names-grid" id="team-names-inputs"></div>
+              </div>
+
+              <div>
+                <div class="field-label">
+                  <span>Thời lượng cuộc đua</span>
+                  <span class="field-sub">Độ dài đường chạy</span>
+                </div>
+                <select class="select-input" id="input-race-duration">
+                  <option value="16">Nhanh (~16 giây · Hồi hộp)</option>
+                  <option value="25" selected>Tiêu chuẩn (~25 giây · Khuyên dùng)</option>
+                  <option value="38">Dài (~38 giây · Nhiều cú lội ngược dòng)</option>
+                </select>
+              </div>
+
+              <div>
+                <div class="field-label">
+                  <span>Số lượng chướng ngại vật ngẫu nhiên</span>
+                  <span class="field-sub">Đổi mới mỗi ván</span>
+                </div>
+                <select class="select-input" id="input-obstacle-count">
+                  <option value="7">Vừa phải (7 chướng ngại vật + 2 ô ?)</option>
+                  <option value="10" selected>Tiêu chuẩn (10 chướng ngại vật + 2 ô ?)</option>
+                  <option value="14">Thử thách (14 chướng ngại vật + 3 ô ?)</option>
+                </select>
+              </div>
+
+              <div style="display:flex; gap: calc(0.6 * var(--u)); flex-wrap:wrap; margin-top: calc(0.2 * var(--u));">
+                <button type="button" class="small-btn primary" id="btn-export-json">Xuất danh sách (.json)</button>
+                <button type="button" class="small-btn" id="btn-import-json">Nhập danh sách (.json)</button>
+                <input type="file" id="input-import-file" accept=".json" style="display:none;" />
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div>
+                <div class="field-label">
+                  <span>Danh sách học sinh (mỗi dòng 1 tên)</span>
+                  <span class="field-sub" id="student-count-badge">Đã nhận: 10 học sinh</span>
+                </div>
+                <textarea class="textarea-input" id="input-students-textarea" rows="12" placeholder="Dán danh sách lớp vào đây, mỗi dòng 1 tên..."></textarea>
+                <div style="margin-top: calc(0.4 * var(--u)); font-size: calc(1.02 * var(--u)); font-weight: 700; color: #64748b;">
+                  Tự động nhận diện nhân vật Nam/Nữ theo tên (có thể ghi thêm <strong>(Nam)</strong> hoặc <strong>(Nữ)</strong> cuối dòng để chọn riêng).
+                </div>
+                <div style="margin-top: calc(0.55 * var(--u)); display:flex; gap: calc(0.6 * var(--u)); flex-wrap:wrap;">
+                  <button type="button" class="small-btn" id="btn-sample-10">Nạp 10 HS mẫu</button>
+                  <button type="button" class="small-btn" id="btn-sample-30">Thử lớp 30 HS</button>
+                  <button type="button" class="small-btn" id="btn-sample-45">Thử lớp 45 HS</button>
+                  <button type="button" class="small-btn danger" id="btn-clear-students">Xóa trắng</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-footer">
+          <div class="settings-footer-note">Tự động lưu danh sách vào trình duyệt (localStorage).</div>
+          <div class="settings-footer-btns">
+            <button type="button" class="ctrl-btn" id="btn-cancel-settings">Đóng</button>
+            <button type="button" class="btn-big-action" id="btn-save-settings" style="padding: calc(0.68 * var(--u)) calc(2 * var(--u)); font-size: calc(1.32 * var(--u));">Lưu cài đặt</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm Dialog -->
+    <div class="modal-backdrop" id="modal-confirm" role="dialog" aria-modal="true">
+      <div class="modal-box confirm-card">
+        <h3 class="confirm-title" id="confirm-title">Xác nhận</h3>
+        <p class="confirm-msg" id="confirm-msg"></p>
+        <div class="confirm-btns">
+          <button type="button" class="ctrl-btn" id="btn-confirm-cancel" style="height: calc(3.7 * var(--u)); padding: 0 calc(1.6 * var(--u));">Hủy bỏ</button>
+          <button type="button" class="btn-big-action" id="btn-confirm-ok" style="padding: calc(0.7 * var(--u)) calc(1.8 * var(--u)); font-size: calc(1.28 * var(--u)); background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%); box-shadow: 0 calc(0.3 * var(--u)) 0 #991b1b;">Đồng ý</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         1. CẤU HÌNH HÌNH ẢNH TÙY BIẾN (CÓ THỂ THAY BẰNG ẢNH RIÊNG SAU NÀY)
+         Ví dụ: customAvatars: ["images/hs1.png", "images/hs2.png"]
+      ===================================================================== */
+      const ASSET_CONFIG = {
+        customAvatars: [],
+        maleSprites: {
+          idle: "/assets/aistudio/Nam_DungYen_adf4673a.png",
+          runRight: "/assets/aistudio/c17f1128-803a-4068-9a65-e2ac15f74978_fa250351.webp",
+          runLeft: "/assets/aistudio/e73768a3-8ec7-494d-b10e-1933402110ff_26cab4c2.webp",
+          trip: "/assets/aistudio/Nam_BiNga_78ce8176.png",
+          happy: "/assets/aistudio/Nam_Vui_d1b110af.png"
+        },
+        femaleSprites: {
+          idle: "https://drive.google.com/uc?export=view&id=14-izV6Wn3-1uRV-DrSda7X1AHVsUBIqO",
+          runRight: "https://drive.google.com/uc?export=view&id=1q-yPL6nPHPWPwgDgqIRm4joGlFm8eOEv",
+          runLeft: "https://drive.google.com/uc?export=view&id=1y4nuYfm2Ro9ZFAiNCfeJ4CvnO1SlbfDZ",
+          jump: "https://drive.google.com/uc?export=view&id=1VTHBMksCUgwiBOnZT3iZwY5wxmZ6AO55",
+          trip: "https://drive.google.com/uc?export=view&id=1Aw5ei4TagtNDzG5hT24a5CaxdLnJQwNy",
+          happy: "https://drive.google.com/uc?export=view&id=1J5wschimYGNitkLUOGGEgCkdoKRuGUP1"
+        },
+        obstacleSprites: {
+          desk: "https://drive.google.com/uc?export=view&id=1RqwPlIxY7Y2Mz2saxkleC67SQnCpifAp",
+          books: "https://drive.google.com/uc?export=view&id=1d5NwxYNw9yv-NtVuQwqgSG0PS1JZFPiE",
+          cone: "https://drive.google.com/uc?export=view&id=1bxR50Kcdh7VBZ5wh9EjL1XOYYWIYtKLH",
+          water: "https://drive.google.com/uc?export=view&id=1nwMi43nx9mrzMeXjQ0y6c593iVpyTolt"
+        },
+        crownSprite: "/assets/aistudio/23-30-18-960__480_d2466364.png",
+        scenerySprites: {
+          cloud: "/assets/aistudio/clouds-98536_1280_5cde9b05.png",
+          sun: "/assets/aistudio/pngtree-cartoon-cute-little-sun-png-image_13901203_9b469df6.png",
+          grass: "/assets/aistudio/images_-_2026-12-30T110246.068_7c488f6b.jpg",
+          tree: "/assets/aistudio/pngtree-adorable-green-tree-png-image_14619835_c7997341.png"
+        }
+      };
+
+      const STORAGE_KEY = "vuot_chuong_ngai_vat_race_v2";
+
+      const DEFAULT_STUDENTS = [
+        "Minh Anh", "Gia Bảo", "Bảo Ngọc", "Hoàng Nam", "Thảo Vy",
+        "Đức Minh", "Khánh Linh", "Tuấn Kiệt", "Hải Yến", "Quang Huy"
+      ];
+
+      const DEFAULT_TEAM_NAMES = [
+        "Tổ 1 - Tia Chớp",
+        "Tổ 2 - Cầu Vồng",
+        "Tổ 3 - Mặt Trời",
+        "Tổ 4 - Sao Mai",
+        "Tổ 5 - Hải Âu",
+        "Tổ 6 - Họa Mi"
+      ];
+
+      const CHIBI_THEMES = [
+        { body: "#f472b6", hood: "#ec4899", ear: "rabbit", accent: "#fbcfe8" },
+        { body: "#38bdf8", hood: "#0284c7", ear: "bear", accent: "#bae6fd" },
+        { body: "#fbbf24", hood: "#d97706", ear: "cat", accent: "#fef08a" },
+        { body: "#4ade80", hood: "#16a34a", ear: "frog", accent: "#bbf7d0" },
+        { body: "#fb923c", hood: "#ea580c", ear: "cat", accent: "#fed7aa" },
+        { body: "#94a3b8", hood: "#334155", ear: "bear", accent: "#e2e8f0" },
+        { body: "#34d399", hood: "#059669", ear: "dino", accent: "#a7f3d0" },
+        { body: "#a78bfa", hood: "#7c3aed", ear: "dog", accent: "#ddd6fe" },
+        { body: "#facc15", hood: "#ca8a04", ear: "bee", accent: "#fef9c3" },
+        { body: "#60a5fa", hood: "#1d4ed8", ear: "bear", accent: "#dbeafe" },
+        { body: "#fb7185", hood: "#e11d48", ear: "rabbit", accent: "#ffe4e6" },
+        { body: "#2dd4bf", hood: "#0d9488", ear: "dino", accent: "#ccfbf1" }
+      ];
+
+      const OBSTACLE_TYPES = [
+        { type: "desk", name: "Bàn ghế gỗ" },
+        { type: "books", name: "Chồng sách" },
+        { type: "cone", name: "Cọc tiêu" },
+        { type: "water", name: "Vũng nước" }
+      ];
+
+      /* =====================================================================
+         2. ÂM THANH WEB AUDIO API (100% OFFLINE)
+      ===================================================================== */
+      const SoundFX = {
+        ctx: null,
+        enabled: true,
+
+        ensureCtx() {
+          if (!this.enabled) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+          return this.ctx;
+        },
+
+        playTone(freq, duration, type, volume, delay, slideTo) {
+          const ctx = this.ensureCtx();
+          if (!ctx) return;
+          const now = ctx.currentTime + (delay || 0);
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type || "sine";
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(volume || 0.14, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        },
+
+        beep(high) {
+          this.playTone(high ? 987.77 : 523.25, high ? 0.36 : 0.16, "triangle", 0.2, 0);
+        },
+
+        jump() {
+          this.playTone(300, 0.16, "sine", 0.09, 0, 640);
+        },
+
+        stumble() {
+          this.playTone(260, 0.18, "sawtooth", 0.07, 0, 145);
+        },
+
+        boost() {
+          this.playTone(523.25, 0.1, "triangle", 0.13, 0);
+          this.playTone(783.99, 0.12, "triangle", 0.13, 0.07);
+          this.playTone(1046.5, 0.22, "sine", 0.15, 0.14);
+        },
+
+        shield() {
+          this.playTone(659.25, 0.14, "sine", 0.12, 0, 1174.66);
+        },
+
+        cameraZoom() {
+          this.playTone(240, 0.22, "sine", 0.07, 0, 560);
+          this.playTone(660, 0.1, "triangle", 0.06, 0.08, 880);
+        },
+
+        victory() {
+          const seq = [
+            { f: 523.25, d: 0.13, t: 0 },
+            { f: 659.25, d: 0.13, t: 0.12 },
+            { f: 783.99, d: 0.14, t: 0.24 },
+            { f: 1046.5, d: 0.24, t: 0.37 },
+            { f: 783.99, d: 0.13, t: 0.6 },
+            { f: 1046.5, d: 0.52, t: 0.74 }
+          ];
+          seq.forEach((s) => this.playTone(s.f, s.d, "triangle", 0.19, s.t));
+        }
+      };
+
+      /* =====================================================================
+         3. HIỆU ỨNG PHÁO GIẤY (CANVAS CONFETTI)
+      ===================================================================== */
+      const Confetti = {
+        canvas: null,
+        ctx: null,
+        particles: [],
+        rafId: null,
+
+        init() {
+          this.canvas = document.getElementById("confetti-canvas");
+          this.ctx = this.canvas.getContext("2d");
+          this.resize();
+        },
+
+        resize() {
+          if (!this.canvas) return;
+          const stage = document.getElementById("game-stage");
+          this.canvas.width = stage.clientWidth || 1280;
+          this.canvas.height = stage.clientHeight || 720;
+        },
+
+        burst(count, xRatio, yRatio) {
+          this.resize();
+          const w = this.canvas.width;
+          const h = this.canvas.height;
+          const ox = w * (xRatio !== undefined ? xRatio : 0.5);
+          const oy = h * (yRatio !== undefined ? yRatio : 0.45);
+          const colors = ["#ef4444", "#f97316", "#facc15", "#22c55e", "#38bdf8", "#a855f7", "#ec4899"];
+
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 4 + Math.random() * 11;
+            this.particles.push({
+              x: ox + (Math.random() - 0.5) * w * 0.16,
+              y: oy + (Math.random() - 0.5) * h * 0.1,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 4.5,
+              size: 6 + Math.random() * 8,
+              color: colors[Math.floor(Math.random() * colors.length)],
+              rot: Math.random() * 360,
+              vrot: (Math.random() - 0.5) * 14,
+              life: 1,
+              decay: 0.008 + Math.random() * 0.007
+            });
+          }
+          if (!this.rafId) this.loop();
+        },
+
+        victoryShower() {
+          this.burst(95, 0.25, 0.35);
+          this.burst(95, 0.75, 0.35);
+          setTimeout(() => this.burst(110, 0.5, 0.28), 380);
+          setTimeout(() => this.burst(80, 0.2, 0.45), 820);
+          setTimeout(() => this.burst(80, 0.8, 0.45), 1020);
+        },
+
+        loop() {
+          const ctx = this.ctx;
+          const w = this.canvas.width;
+          const h = this.canvas.height;
+          ctx.clearRect(0, 0, w, h);
+
+          for (let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.25;
+            p.vx *= 0.985;
+            p.rot += p.vrot;
+            p.life -= p.decay;
+            if (p.life <= 0 || p.y > h + 30) {
+              this.particles.splice(i, 1);
+              continue;
+            }
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.translate(p.x, p.y);
+            ctx.rotate((p.rot * Math.PI) / 180);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+            ctx.restore();
+          }
+
+          if (this.particles.length > 0) {
+            this.rafId = requestAnimationFrame(() => this.loop());
+          } else {
+            this.rafId = null;
+          }
+        }
+      };
+
+      /* =====================================================================
+         4. TRẠNG THÁI & CÀI ĐẶT CUỘC ĐUA (LƯU LOCALSTORAGE)
+      ===================================================================== */
+      let settings = {
+        mode: "individual", // "individual" | "team"
+        teamCount: 4,
+        teamNames: DEFAULT_TEAM_NAMES.slice(),
+        students: DEFAULT_STUDENTS.slice(),
+        raceDurationSec: 25,
+        obstacleCount: 10,
+        soundEnabled: true
+      };
+
+      // World geometry (virtual units — scaled responsively onto 16:9 canvas)
+      const WORLD_H = 600;
+      const SKY_H = 195;
+      const TRACK_TOP = 215;
+      const TRACK_BOTTOM = 572;
+      const START_X = 160;
+      let WORLD_W = 4600;
+      let FINISH_X = 4320;
+
+      // Custom loaded avatar images, male/female sprites & obstacle sprites
+      const customAvatarImages = [];
+      const maleSpriteImages = {};
+      const femaleSpriteImages = {};
+      const obstacleSpriteImages = {};
+      const uiSpriteImages = {};
+      const scenerySpriteImages = {};
+      let grassTilePattern = null;
+
+      // Live Race State
+      const race = {
+        phase: "READY", // "READY" | "COUNTDOWN" | "RUNNING" | "PAUSED" | "FINISHED"
+        elapsed: 0,
+        racers: [],
+        obstacles: [],
+        particles: [], // dust puffs, splashes, speed sparks
+        floatTexts: [], // "+Tăng tốc!", "Ối! Vấp!", "Khiên!"
+        clouds: [],
+        trees: [],
+        finishOrder: [],
+        victoryTimer: null,
+        victoryShown: false,
+        lastLeaderId: null,
+        lastLeaderboardSync: 0,
+
+        // Broadcast Camera State ("Gài máy quay zoom cảnh chạy & lâu lâu zoom học sinh chạy lẹ nhất")
+        camMode: "auto", // "auto" | "leader" | "wide"
+        camX: 0,
+        camY: WORLD_H * 0.5,
+        camZoom: 1,
+        targetCamX: 0,
+        targetCamY: WORLD_H * 0.5,
+        targetCamZoom: 1,
+        directorState: "PACK", // "PACK" | "LEADER_ZOOM" | "ACTION_ZOOM" | "FINISH_ZOOM" | "MANUAL_FOCUS"
+        directorTimer: 2.8,
+        focusRacerId: null,
+        captionTitle: "",
+        captionSub: "",
+        showZoomHud: false,
+        speedLinesAlpha: 0
+      };
+
+      let draftSettings = null;
+      let confirmCallback = null;
+
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const p = JSON.parse(raw);
+          if (p && typeof p === "object") {
+            if (p.mode === "individual" || p.mode === "team") settings.mode = p.mode;
+            if (Number.isInteger(p.teamCount) && p.teamCount >= 2 && p.teamCount <= 6) settings.teamCount = p.teamCount;
+            if (Array.isArray(p.teamNames)) settings.teamNames = DEFAULT_TEAM_NAMES.map((d, i) => p.teamNames[i] || d);
+            if (Array.isArray(p.students) && p.students.length > 0) {
+              settings.students = p.students.map((s) => String(s).trim()).filter(Boolean);
+            }
+            if ([16, 25, 38].includes(Number(p.raceDurationSec))) settings.raceDurationSec = Number(p.raceDurationSec);
+            if ([7, 10, 14].includes(Number(p.obstacleCount))) settings.obstacleCount = Number(p.obstacleCount);
+            if (typeof p.soundEnabled === "boolean") settings.soundEnabled = p.soundEnabled;
+          }
+        } catch (err) {
+          console.warn("Không đọc được localStorage:", err);
+        }
+        if (settings.students.length === 0) settings.students = DEFAULT_STUDENTS.slice();
+        SoundFX.enabled = settings.soundEnabled;
+      }
+
+      function persistSettings() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+        } catch (err) {
+          console.warn("Không lưu được localStorage:", err);
+        }
+      }
+
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function cleanSpriteDetachedArtifacts(img) {
+        try {
+          const w = img.naturalWidth;
+          const h = img.naturalHeight;
+          if (!w || !h) return img;
+          const c = document.createElement("canvas");
+          c.width = w;
+          c.height = h;
+          const cctx = c.getContext("2d");
+          cctx.drawImage(img, 0, 0, w, h);
+
+          // Downsampled 256x256 connected-component mask to isolate main character body
+          const gw = 256;
+          const gh = 256;
+          const mc = document.createElement("canvas");
+          mc.width = gw;
+          mc.height = gh;
+          const mctx = mc.getContext("2d");
+          mctx.drawImage(img, 0, 0, gw, gh);
+          const mdata = mctx.getImageData(0, 0, gw, gh).data;
+
+          const solid = new Uint8Array(gw * gh);
+          for (let i = 0; i < gw * gh; i++) {
+            if (mdata[i * 4 + 3] > 28) solid[i] = 1;
+          }
+
+          const labels = new Int32Array(gw * gh);
+          const queue = new Int32Array(gw * gh);
+          let curLabel = 0;
+          let bestLabel = 0;
+          let bestSize = 0;
+
+          for (let i = 0; i < gw * gh; i++) {
+            if (!solid[i] || labels[i]) continue;
+            curLabel++;
+            let head = 0;
+            let tail = 0;
+            queue[tail++] = i;
+            labels[i] = curLabel;
+            while (head < tail) {
+              const p = queue[head++];
+              const px = p % gw;
+              const py = (p - px) / gw;
+              if (px > 0 && solid[p - 1] && !labels[p - 1]) { labels[p - 1] = curLabel; queue[tail++] = p - 1; }
+              if (px + 1 < gw && solid[p + 1] && !labels[p + 1]) { labels[p + 1] = curLabel; queue[tail++] = p + 1; }
+              if (py > 0 && solid[p - gw] && !labels[p - gw]) { labels[p - gw] = curLabel; queue[tail++] = p - gw; }
+              if (py + 1 < gh && solid[p + gw] && !labels[p + gw]) { labels[p + gw] = curLabel; queue[tail++] = p + gw; }
+            }
+            if (tail > bestSize) {
+              bestSize = tail;
+              bestLabel = curLabel;
+            }
+          }
+
+          if (!bestLabel) return img;
+
+          // Dilate kept character mask by 2 cells so anti-aliased edges stay untouched
+          const keep = new Uint8Array(gw * gh);
+          for (let y = 0; y < gh; y++) {
+            for (let x = 0; x < gw; x++) {
+              if (labels[y * gw + x] !== bestLabel) continue;
+              for (let dy = -2; dy <= 2; dy++) {
+                const ny = y + dy;
+                if (ny < 0 || ny >= gh) continue;
+                for (let dx = -2; dx <= 2; dx++) {
+                  const nx = x + dx;
+                  if (nx >= 0 && nx < gw) keep[ny * gw + nx] = 1;
+                }
+              }
+            }
+          }
+
+          const fullImgData = cctx.getImageData(0, 0, w, h);
+          const fd = fullImgData.data;
+          for (let y = 0; y < h; y++) {
+            const gy = Math.min(gh - 1, Math.floor((y * gh) / h));
+            for (let x = 0; x < w; x++) {
+              const gx = Math.min(gw - 1, Math.floor((x * gw) / w));
+              if (!keep[gy * gw + gx]) {
+                fd[(y * w + x) * 4 + 3] = 0;
+              }
+            }
+          }
+          cctx.putImageData(fullImgData, 0, 0);
+          return c;
+        } catch (err) {
+          return img;
+        }
+      }
+
+      function buildImageCandidates(url) {
+        if (!url) return [];
+        const match = url.match(/drive\.google\.com\/uc\?[^#]*[?&]id=([A-Za-z0-9_-]+)/i);
+        if (match) {
+          const id = match[1];
+          return [
+            `https://drive.google.com/thumbnail?id=${id}&sz=w1000`,
+            `https://lh3.googleusercontent.com/d/${id}=w1000`,
+            url
+          ];
+        }
+        return [url];
+      }
+
+      function loadSpriteWithFallback(targetMap, key, url, cleanArtifacts) {
+        const candidates = buildImageCandidates(url);
+        if (candidates.length === 0) return;
+        let idx = 0;
+        const img = new Image();
+        img.referrerPolicy = "no-referrer";
+        img.onload = () => {
+          if (cleanArtifacts) {
+            targetMap[key] = cleanSpriteDetachedArtifacts(img);
+          }
+        };
+        img.onerror = () => {
+          idx++;
+          if (idx < candidates.length) {
+            img.src = candidates[idx];
+          }
+        };
+        img.src = candidates[0];
+        targetMap[key] = img;
+      }
+
+      function preloadCustomAvatars() {
+        ASSET_CONFIG.customAvatars.forEach((url, idx) => {
+          if (!url) return;
+          const img = new Image();
+          img.src = url;
+          customAvatarImages[idx] = img;
+        });
+
+        if (ASSET_CONFIG.maleSprites) {
+          Object.keys(ASSET_CONFIG.maleSprites).forEach((key) => {
+            const url = ASSET_CONFIG.maleSprites[key];
+            if (!url) return;
+            loadSpriteWithFallback(maleSpriteImages, key, url, key === "runLeft" || key === "runRight");
+          });
+        }
+
+        if (ASSET_CONFIG.femaleSprites) {
+          Object.keys(ASSET_CONFIG.femaleSprites).forEach((key) => {
+            const url = ASSET_CONFIG.femaleSprites[key];
+            if (!url) return;
+            loadSpriteWithFallback(femaleSpriteImages, key, url, false);
+          });
+        }
+
+        if (ASSET_CONFIG.obstacleSprites) {
+          Object.keys(ASSET_CONFIG.obstacleSprites).forEach((key) => {
+            const url = ASSET_CONFIG.obstacleSprites[key];
+            if (!url) return;
+            loadSpriteWithFallback(obstacleSpriteImages, key, url, false);
+          });
+        }
+
+        if (ASSET_CONFIG.crownSprite) {
+          loadSpriteWithFallback(uiSpriteImages, "crown", ASSET_CONFIG.crownSprite, false);
+        }
+
+        if (ASSET_CONFIG.scenerySprites) {
+          Object.keys(ASSET_CONFIG.scenerySprites).forEach((key) => {
+            const url = ASSET_CONFIG.scenerySprites[key];
+            if (!url) return;
+            const img = new Image();
+            img.onload = () => {
+              if (key === "tree" && img.naturalWidth > 512) {
+                // Downscale huge 2500x2500 tree PNG once to a crisp 256x256 offscreen canvas for 60fps
+                const c = document.createElement("canvas");
+                c.width = 256;
+                c.height = 256;
+                const cctx = c.getContext("2d");
+                cctx.imageSmoothingEnabled = true;
+                cctx.imageSmoothingQuality = "high";
+                cctx.drawImage(img, 0, 0, 256, 256);
+                scenerySpriteImages.tree = c;
+              } else if (key === "grass") {
+                // Build a horizontally mirrored seamless grass tile so long scrolling tracks have zero seams
+                const tileW = 240;
+                const tileH = 120;
+                const gc = document.createElement("canvas");
+                gc.width = tileW * 2;
+                gc.height = tileH;
+                const gctx = gc.getContext("2d");
+                gctx.imageSmoothingEnabled = true;
+                gctx.imageSmoothingQuality = "high";
+                gctx.drawImage(img, 0, 0, tileW, tileH);
+                gctx.save();
+                gctx.translate(tileW * 2, 0);
+                gctx.scale(-1, 1);
+                gctx.drawImage(img, 0, 0, tileW, tileH);
+                gctx.restore();
+                scenerySpriteImages.grass = gc;
+                grassTilePattern = rCtx.createPattern(gc, "repeat");
+              } else {
+                scenerySpriteImages[key] = img;
+              }
+            };
+            img.src = url;
+            scenerySpriteImages[key] = img;
+          });
+        }
+      }
+
+      const FEMALE_GIVEN_NAMES = new Set([
+        "ngọc", "vy", "linh", "yến", "nhi", "nhung", "phương", "thảo", "trang", "trâm", "trinh",
+        "thư", "thúy", "thủy", "tiên", "tuyền", "tuyết", "uyên", "vân", "hằng", "hạnh", "hoa",
+        "hương", "huyền", "khanh", "khuê", "lan", "liên", "loan", "ly", "mai", "mi", "my",
+        "nga", "ngân", "nghi", "oanh", "quyên", "quỳnh", "sen", "sương", "thi", "thơ", "thu",
+        "thương", "trà", "trúc", "vi", "chi", "đào", "diệp", "dung", "duyên", "giang", "hà",
+        "hân", "hiền", "hồng", "bích", "cẩm", "châu", "cúc", "đan", "diễm", "ánh", "lệ",
+        "nguyệt", "phụng", "thắm", "thoa", "thục", "xuân", "tâm"
+      ]);
+
+      const MALE_GIVEN_NAMES = new Set([
+        "nam", "bảo", "minh", "kiệt", "huy", "bách", "bình", "cường", "đạt", "đăng", "đông",
+        "đức", "dũng", "dương", "duy", "hải", "hào", "hậu", "hiển", "hiệp", "hiếu", "hòa",
+        "hoàng", "hùng", "hưng", "kha", "khải", "khang", "khoa", "khôi", "kiên", "lâm", "lộc",
+        "long", "luân", "mạnh", "nghĩa", "nguyên", "nhân", "nhật", "phát", "phi", "phong", "phú",
+        "phúc", "quân", "quang", "quý", "sang", "sơn", "tài", "tân", "thắng", "thành", "thiện",
+        "thịnh", "thông", "thuận", "tiến", "toàn", "trí", "triết", "trọng", "trung", "trường",
+        "tuấn", "tùng", "tường", "việt", "vinh", "vũ", "vương", "bắc", "công", "danh", "đại",
+        "định", "khánh", "quốc", "thái", "thế", "tín", "văn", "vỹ", "vĩ"
+      ]);
+
+      const FEMALE_MIDDLE_NAMES = new Set([
+        "thị", "ngọc", "thảo", "mỹ", "kiều", "bích", "diễm", "quỳnh", "tuyết", "hoài", "thu",
+        "thúy", "thùy", "yến", "khả", "tường", "phương", "cẩm", "hồng", "kim", "lan", "mai",
+        "trâm", "hà", "châu", "diệp", "tú", "vân", "ánh"
+      ]);
+
+      const MALE_MIDDLE_NAMES = new Set([
+        "văn", "đức", "quốc", "hoàng", "quang", "công", "mạnh", "hữu", "gia", "tuấn", "trọng",
+        "tiến", "thành", "trung", "đình", "nhật", "bá", "tấn", "đăng", "duy", "việt", "hùng",
+        "thế", "anh", "xuân", "bảo", "tùng"
+      ]);
+
+      function parseRacerNameAndGender(rawName, idx, isTeam) {
+        let cleanName = String(rawName || "").trim();
+        // Explicit override: "(Nam)", "(Nữ)", "[Nam]", "- Nam", etc.
+        const explicitMale = cleanName.match(/(?:\(\s*nam\s*\)|\[\s*nam\s*\]|-\s*nam)$/i);
+        if (explicitMale) {
+          return {
+            name: cleanName.slice(0, explicitMale.index).trim() || cleanName,
+            gender: "male"
+          };
+        }
+        const explicitFemale = cleanName.match(/(?:\(\s*n[ữư]\s*\)|\[\s*n[ữư]\s*\]|-\s*n[ữư])$/i);
+        if (explicitFemale) {
+          return {
+            name: cleanName.slice(0, explicitFemale.index).trim() || cleanName,
+            gender: "female"
+          };
+        }
+
+        if (isTeam) {
+          return { name: cleanName, gender: idx % 2 === 0 ? "male" : "female" };
+        }
+
+        // Tokenize Vietnamese words (ignore trailing numbers like "Hoàng Nam 4")
+        const words = cleanName
+          .toLowerCase()
+          .replace(/[^a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\s]/gi, " ")
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean);
+
+        if (words.length > 0) {
+          const given = words[words.length - 1];
+          const prev = words.length >= 2 ? words[words.length - 2] : "";
+
+          // Classic Vietnamese "Thị" / "Văn" markers
+          if (words.includes("thị")) return { name: cleanName, gender: "female" };
+          if (words.includes("văn")) return { name: cleanName, gender: "male" };
+
+          // Special handling for unisex given name "Anh"
+          if (given === "anh") {
+            if (prev && MALE_MIDDLE_NAMES.has(prev) && prev !== "bảo") {
+              return { name: cleanName, gender: "male" };
+            }
+            return { name: cleanName, gender: "female" };
+          }
+
+          if (FEMALE_GIVEN_NAMES.has(given)) return { name: cleanName, gender: "female" };
+          if (MALE_GIVEN_NAMES.has(given)) return { name: cleanName, gender: "male" };
+
+          if (prev && FEMALE_MIDDLE_NAMES.has(prev)) return { name: cleanName, gender: "female" };
+          if (prev && MALE_MIDDLE_NAMES.has(prev)) return { name: cleanName, gender: "male" };
+        }
+
+        return { name: cleanName, gender: idx % 2 === 1 ? "male" : "female" };
+      }
+
+      /* =====================================================================
+         5. TẠO ĐƯỜNG ĐUA & CHƯỚNG NGẠI VẬT NGẪU NHIÊN MỖI VÁN
+      ===================================================================== */
+      function buildWorldAndRacers() {
+        if (race.victoryTimer) { clearTimeout(race.victoryTimer); race.victoryTimer = null; }
+        closeAllModals();
+
+        // Scale world length proportionally to chosen race duration
+        WORLD_W = settings.raceDurationSec === 16 ? 3300 : settings.raceDurationSec === 38 ? 6400 : 4600;
+        FINISH_X = WORLD_W - 280;
+
+        // 1. Build racers (Individual or Team)
+        const list = [];
+        if (settings.mode === "team") {
+          for (let i = 0; i < settings.teamCount; i++) {
+            const parsed = parseRacerNameAndGender(settings.teamNames[i] || `Tổ ${i + 1}`, i, true);
+            list.push({
+              id: "team_" + i,
+              name: parsed.name,
+              gender: parsed.gender,
+              themeIdx: i % CHIBI_THEMES.length
+            });
+          }
+        } else {
+          settings.students.forEach((rawName, i) => {
+            const parsed = parseRacerNameAndGender(rawName, i, false);
+            list.push({
+              id: "hs_" + i,
+              name: parsed.name,
+              gender: parsed.gender,
+              themeIdx: i % CHIBI_THEMES.length
+            });
+          });
+        }
+
+        const total = Math.max(1, list.length);
+        const trackInnerTop = TRACK_TOP + 5;
+        const trackInnerBottom = TRACK_BOTTOM - 5;
+        const laneH = (trackInnerBottom - trackInnerTop) / total;
+        const runnerScale = getRunnerScale(total);
+        const baseSpeed = (FINISH_X - START_X) / settings.raceDurationSec;
+
+        const obsCount = settings.obstacleCount;
+        const mysteryCount = obsCount >= 14 ? 3 : 2;
+        const totalZones = obsCount + mysteryCount;
+        const span = FINISH_X - START_X - 440;
+        const step = span / Math.max(1, totalZones);
+
+        race.obstacles = [];
+
+        race.racers = list.map((item, idx) => {
+          const laneTop = trackInnerTop + idx * laneH;
+          const laneGroundY = trackInnerTop + (idx + 0.8) * laneH;
+          // Runner feet & ground shadow sit at (r.y + 20 * runnerScale) === laneGroundY
+          const y = laneGroundY - 20 * runnerScale;
+
+          // Generate independent RANDOM obstacles & mystery boxes aligned straight on THIS runner's lane!
+          const mysteryIndices = new Set();
+          for (let m = 0; m < mysteryCount; m++) {
+            const zoneStart = Math.floor((m + 0.2) * (totalZones / mysteryCount));
+            const zoneEnd = Math.min(totalZones - 1, Math.floor((m + 0.8) * (totalZones / mysteryCount)));
+            const slot = zoneStart + Math.floor(Math.random() * Math.max(1, zoneEnd - zoneStart + 1));
+            mysteryIndices.add(slot);
+          }
+
+          const laneObstacles = [];
+          let prevType = "";
+          for (let i = 0; i < totalZones; i++) {
+            const jitter = (Math.random() - 0.5) * Math.min(90, step * 0.44);
+            const ox = Math.max(START_X + 210, Math.min(FINISH_X - 160, START_X + 260 + i * step + jitter));
+            if (mysteryIndices.has(i)) {
+              const ob = {
+                id: `obs_${idx}_${i}`,
+                laneIdx: idx,
+                x: ox,
+                groundY: laneGroundY,
+                type: "mystery",
+                name: "Ô Bí Ẩn ?"
+              };
+              laneObstacles.push(ob);
+              race.obstacles.push(ob);
+              prevType = "mystery";
+            } else {
+              const choices = OBSTACLE_TYPES.filter((o) => o.type !== prevType);
+              const pick = choices[Math.floor(Math.random() * choices.length)];
+              const ob = {
+                id: `obs_${idx}_${i}`,
+                laneIdx: idx,
+                x: ox,
+                groundY: laneGroundY,
+                type: pick.type,
+                name: pick.name
+              };
+              laneObstacles.push(ob);
+              race.obstacles.push(ob);
+              prevType = pick.type;
+            }
+          }
+
+          return {
+            id: item.id,
+            name: item.name,
+            gender: item.gender,
+            themeIdx: item.themeIdx,
+            color: CHIBI_THEMES[item.themeIdx].hood,
+            laneIdx: idx,
+            laneTop,
+            laneH,
+            groundY: laneGroundY,
+            x: START_X - 12,
+            y,
+            baseSpeed,
+            speed: baseSpeed * (0.94 + Math.random() * 0.12),
+            stridePhase: Math.random() * Math.PI * 2,
+            wavePhase: Math.random() * Math.PI * 2,
+            waveFreq: 0.7 + Math.random() * 0.8,
+            burstTimer: 0,
+            happyTimer: 0,
+            stumbleTimer: 0,
+            jumpTimer: 0,
+            jumpDuration: 0.55,
+            shield: false,
+            obstacles: laneObstacles,
+            hitObstacles: new Set(),
+            finished: false,
+            finishTime: 0,
+            finishRank: 0
+          };
+        });
+
+        // 3. Scenic clouds & trees across the scrolling world
+        race.clouds = [];
+        for (let x = 80; x < WORLD_W + 400; x += 260 + Math.random() * 180) {
+          race.clouds.push({
+            x,
+            y: 34 + Math.random() * 72,
+            scale: 0.65 + Math.random() * 0.65,
+            speed: 8 + Math.random() * 10
+          });
+        }
+        race.trees = [];
+        for (let x = 110; x < WORLD_W; x += 210 + Math.random() * 160) {
+          race.trees.push({
+            x,
+            y: SKY_H + 10 + Math.random() * 8,
+            scale: 0.78 + Math.random() * 0.44,
+            hue: Math.random() > 0.5 ? "#16a34a" : "#15803d"
+          });
+        }
+
+        // 4. Reset Race & Camera state
+        race.phase = "READY";
+        race.elapsed = 0;
+        race.particles = [];
+        race.floatTexts = [];
+        race.finishOrder = [];
+        race.victoryShown = false;
+        race.lastLeaderId = null;
+
+        race.camX = 0;
+        race.camY = WORLD_H * 0.5;
+        race.camZoom = 1;
+        race.targetCamX = 0;
+        race.targetCamY = WORLD_H * 0.5;
+        race.targetCamZoom = 1;
+        race.directorState = "PACK";
+        race.directorTimer = 3.2;
+        race.focusRacerId = null;
+        race.showZoomHud = false;
+        race.captionTitle = "";
+        race.captionSub = "";
+        race.speedLinesAlpha = 0;
+
+        buildMinimapDots();
+        updateCameraHUD();
+        updateUIChrome();
+        syncLeaderboardDOM();
+      }
+
+      /* =====================================================================
+         6. ĐẠO DIỄN MÁY QUAY (AUTO ZOOM CẬN CẢNH & LÂU LÂU ZOOM CHẠY LẸ NHẤT)
+      ===================================================================== */
+      function getSortedRacers() {
+        return race.racers.slice().sort((a, b) => {
+          if (a.finished && b.finished) return a.finishRank - b.finishRank;
+          if (a.finished) return -1;
+          if (b.finished) return 1;
+          return b.x - a.x;
+        });
+      }
+
+      function setCameraCaption(title, sub, zoomed) {
+        race.captionTitle = title;
+        race.captionSub = sub;
+        race.showZoomHud = zoomed;
+        updateCameraHUD();
+      }
+
+      function updateCameraHUD() {
+        const hud = document.getElementById("cam-hud");
+        if (!hud) return;
+        hud.classList.toggle("is-zoomed", race.showZoomHud);
+        hud.classList.toggle("has-caption", Boolean(race.captionTitle));
+        if (race.captionTitle) {
+          document.getElementById("cam-caption-title").textContent = race.captionTitle;
+          document.getElementById("cam-caption-sub").textContent = race.captionSub;
+        }
+      }
+
+      function triggerManualLeaderZoom() {
+        const sorted = getSortedRacers();
+        const leader = sorted[0];
+        if (!leader) return;
+        race.directorState = "MANUAL_FOCUS";
+        race.focusRacerId = leader.id;
+        race.directorTimer = 4.0;
+        SoundFX.cameraZoom();
+        const pct = Math.min(100, Math.max(0, Math.round(((leader.x - START_X) / (FINISH_X - START_X)) * 100)));
+        setCameraCaption(
+          "CẬN CẢNH NGƯỜI CHẠY LẸ NHẤT!",
+          `${leader.name} đang dẫn đầu cuộc đua (${pct}% đường đua)`,
+          true
+        );
+      }
+
+      function focusSpecificRacer(racerId) {
+        const r = race.racers.find((x) => x.id === racerId);
+        if (!r) return;
+        race.directorState = "MANUAL_FOCUS";
+        race.focusRacerId = r.id;
+        race.directorTimer = 4.2;
+        SoundFX.cameraZoom();
+        const pct = Math.min(100, Math.max(0, Math.round(((r.x - START_X) / (FINISH_X - START_X)) * 100)));
+        setCameraCaption(
+          "MÁY QUAY THEO DÕI RIÊNG",
+          `Đang bám sát ${r.name} (${pct}% đường đua)`,
+          true
+        );
+        syncLeaderboardDOM();
+      }
+
+      function updateBroadcastCamera(dt, viewW, viewH) {
+        const sorted = getSortedRacers();
+        const leader = sorted[0];
+        if (!leader) return;
+
+        // Visible world width at zoom=1 given 16:9 viewport aspect ratio
+        const worldViewW = WORLD_H * (viewW / Math.max(1, viewH));
+
+        if (race.phase === "READY" || race.phase === "COUNTDOWN") {
+          race.targetCamZoom = race.phase === "COUNTDOWN" ? 1.18 : 1.0;
+          race.targetCamX = START_X + 260;
+          race.targetCamY = WORLD_H * 0.54;
+          race.speedLinesAlpha = Math.max(0, race.speedLinesAlpha - dt * 3);
+          if (race.phase === "COUNTDOWN") {
+            setCameraCaption("MÁY QUAY VẠCH XUẤT PHÁT", "Tất cả vận động viên chuẩn bị bứt tốc!", true);
+          }
+        } else {
+          // Check lead change for dramatic auto-zoom
+          if (race.phase === "RUNNING" && race.lastLeaderId && leader.id !== race.lastLeaderId && race.elapsed > 2.2) {
+            race.lastLeaderId = leader.id;
+            if (race.camMode === "auto" && race.directorState === "PACK") {
+              race.directorState = "LEADER_ZOOM";
+              race.focusRacerId = leader.id;
+              race.directorTimer = 2.9;
+              SoundFX.cameraZoom();
+              setCameraCaption("VƯỢT LÊN DẪN ĐẦU!", `${leader.name} vừa bứt tốc chiếm ngôi Top 1!`, true);
+            }
+          } else if (!race.lastLeaderId) {
+            race.lastLeaderId = leader.id;
+          }
+
+          const leaderProgress = (leader.x - START_X) / (FINISH_X - START_X);
+
+          // Always-on Automatic Broadcast Director: randomized close-up zooms every few seconds!
+          if (leaderProgress >= 0.88 && race.directorState !== "FINISH_ZOOM") {
+            race.directorState = "FINISH_ZOOM";
+            race.focusRacerId = leader.id;
+            SoundFX.cameraZoom();
+            setCameraCaption("KHOẢNH KHẮC VỀ ĐÍCH!", `${leader.name} sắp chạm Vạch Đích Cúp Vàng!`, true);
+          } else if (race.directorState !== "FINISH_ZOOM") {
+            race.directorTimer -= dt;
+            if (race.directorTimer <= 0) {
+              if (race.directorState === "PACK") {
+                // Auto zoom every few seconds: prioritizes #1 fastest runner (~65%) or random contender (~35%)
+                const zoomLeader = sorted.length <= 2 || Math.random() < 0.65;
+                if (zoomLeader) {
+                  race.directorState = "LEADER_ZOOM";
+                  race.focusRacerId = leader.id;
+                  race.directorTimer = 2.7 + Math.random() * 0.9;
+                  SoundFX.cameraZoom();
+                  const pct = Math.min(100, Math.max(0, Math.round(leaderProgress * 100)));
+                  setCameraCaption(
+                    "CẬN CẢNH HỌC SINH CHẠY LẸ NHẤT!",
+                    `${leader.name} đang dẫn đầu cuộc đua (${pct}%)`,
+                    true
+                  );
+                } else {
+                  const pool = sorted.slice(1, Math.min(sorted.length, 6));
+                  const pick = pool[Math.floor(Math.random() * pool.length)] || leader;
+                  const pickPct = Math.min(100, Math.max(0, Math.round(((pick.x - START_X) / (FINISH_X - START_X)) * 100)));
+                  race.directorState = "ACTION_ZOOM";
+                  race.focusRacerId = pick.id;
+                  race.directorTimer = 2.5 + Math.random() * 0.8;
+                  SoundFX.cameraZoom();
+                  setCameraCaption(
+                    "GÓC QUAY CẬN CẢNH!",
+                    `${pick.name} đang bứt tốc bám đuổi (${pickPct}%)`,
+                    true
+                  );
+                }
+              } else {
+                // Return smoothly to wide pack tracking shot for a random 2.6s–4.8s interval
+                race.directorState = "PACK";
+                race.focusRacerId = null;
+                race.directorTimer = 2.6 + Math.random() * 2.2;
+                setCameraCaption("TOÀN CẢNH ĐƯỜNG ĐUA", `Top 1: ${leader.name} · Cuộc rượt đuổi gay cấn!`, false);
+              }
+            }
+          }
+
+          // Compute target camera transform
+          if (race.directorState === "FINISH_ZOOM") {
+            const focus = race.racers.find((r) => r.id === race.focusRacerId) || leader;
+            race.targetCamZoom = 1.72;
+            race.targetCamX = Math.min(FINISH_X - 40, focus.x + 80);
+            race.targetCamY = focus.y;
+            race.speedLinesAlpha = Math.min(0.85, race.speedLinesAlpha + dt * 2.5);
+          } else if (
+            race.directorState === "LEADER_ZOOM" ||
+            race.directorState === "ACTION_ZOOM" ||
+            race.directorState === "MANUAL_FOCUS"
+          ) {
+            const focus = race.racers.find((r) => r.id === race.focusRacerId) || leader;
+            race.targetCamZoom = race.directorState === "LEADER_ZOOM" ? 1.78 : 1.66;
+            race.targetCamX = focus.x + 70;
+            race.targetCamY = focus.y;
+            const fastNow = focus.burstTimer > 0 || race.directorState === "LEADER_ZOOM";
+            race.speedLinesAlpha = fastNow
+              ? Math.min(0.75, race.speedLinesAlpha + dt * 2.2)
+              : Math.max(0, race.speedLinesAlpha - dt * 2.2);
+          } else {
+            // Dynamic Pack Shot following top group
+            const topGroup = sorted.slice(0, Math.min(5, sorted.length));
+            const avgX = topGroup.reduce((sum, r) => sum + r.x, 0) / topGroup.length;
+            race.targetCamZoom = 1.04;
+            race.targetCamX = leader.x * 0.65 + avgX * 0.35 + 110;
+            race.targetCamY = WORLD_H * 0.52;
+            race.speedLinesAlpha = Math.max(0, race.speedLinesAlpha - dt * 2.4);
+          }
+        }
+
+        // Clamp target camera inside world boundaries so no empty gaps appear
+        const halfVisW = (worldViewW / race.targetCamZoom) * 0.5;
+        const halfVisH = (WORLD_H / race.targetCamZoom) * 0.5;
+        race.targetCamX = Math.max(halfVisW, Math.min(WORLD_W - halfVisW, race.targetCamX));
+        race.targetCamY = Math.max(halfVisH, Math.min(WORLD_H - halfVisH, race.targetCamY));
+
+        // Smooth camera damping (like a real motorized broadcast dolly!)
+        const lerpRate = 1 - Math.exp(-dt * 4.4);
+        race.camX += (race.targetCamX - race.camX) * lerpRate;
+        race.camY += (race.targetCamY - race.camY) * lerpRate;
+        race.camZoom += (race.targetCamZoom - race.camZoom) * lerpRate;
+
+        // Keep minimap camera indicator updated
+        const camWin = document.getElementById("minimap-cam-window");
+        if (camWin) {
+          const visW = worldViewW / race.camZoom;
+          const leftPct = Math.max(0, Math.min(100, ((race.camX - visW * 0.5) / WORLD_W) * 100));
+          const widthPct = Math.max(8, Math.min(100 - leftPct, (visW / WORLD_W) * 100));
+          camWin.style.left = leftPct.toFixed(1) + "%";
+          camWin.style.width = widthPct.toFixed(1) + "%";
+        }
+      }
+
+      /* =====================================================================
+         7. VÒNG LẶP VẬT LÝ CHẠY ĐUA & CHƯỚNG NGẠI VẬT (60FPS)
+      ===================================================================== */
+      function spawnParticles(x, y, count, color, speedScale) {
+        for (let i = 0; i < count; i++) {
+          race.particles.push({
+            x,
+            y: y + (Math.random() - 0.5) * 14,
+            vx: (-45 - Math.random() * 85) * (speedScale || 1),
+            vy: -15 - Math.random() * 55,
+            size: 4 + Math.random() * 7,
+            color: color || "rgba(255,255,255,0.88)",
+            life: 1,
+            decay: 1.5 + Math.random() * 0.9
+          });
+        }
+      }
+
+      function addFloatText(x, y, text, color) {
+        race.floatTexts.push({ x, y, text, color, life: 1 });
+      }
+
+      function updateRacePhysics(dt) {
+        // Gentle cloud drift even before race starts
+        race.clouds.forEach((c) => {
+          c.x += c.speed * dt;
+          if (c.x > WORLD_W + 240) c.x = -220;
+        });
+
+        // Update particles
+        for (let i = race.particles.length - 1; i >= 0; i--) {
+          const p = race.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 120 * dt;
+          p.life -= p.decay * dt;
+          if (p.life <= 0) race.particles.splice(i, 1);
+        }
+
+        // Update floating messages
+        for (let i = race.floatTexts.length - 1; i >= 0; i--) {
+          const f = race.floatTexts[i];
+          f.y -= 36 * dt;
+          f.life -= 0.78 * dt;
+          if (f.life <= 0) race.floatTexts.splice(i, 1);
+        }
+
+        if (race.phase !== "RUNNING") {
+          // Idle warm-up bounce at start line
+          race.racers.forEach((r) => {
+            r.stridePhase += dt * (race.phase === "COUNTDOWN" ? 13 : 5.5);
+          });
+          return;
+        }
+
+        race.elapsed += dt;
+        const sorted = getSortedRacers();
+        const leaderX = sorted[0] ? sorted[0].x : START_X;
+
+        race.racers.forEach((r) => {
+          if (r.finished) {
+            // Celebratory jog past the finish tape then slow down
+            if (r.x < FINISH_X + 150) {
+              r.x += r.baseSpeed * 0.45 * dt;
+              r.stridePhase += dt * 11;
+            } else {
+              r.stridePhase += dt * 6;
+            }
+            return;
+          }
+
+          // Timers
+          if (r.burstTimer > 0) r.burstTimer = Math.max(0, r.burstTimer - dt);
+          if (r.happyTimer > 0) r.happyTimer = Math.max(0, r.happyTimer - dt);
+          if (r.stumbleTimer > 0) r.stumbleTimer = Math.max(0, r.stumbleTimer - dt);
+          if (r.jumpTimer > 0) r.jumpTimer = Math.max(0, r.jumpTimer - dt);
+
+          // Natural organic speed waves + slight rubber-band tension so the pack stays thrilling!
+          const gapBehind = Math.max(0, leaderX - r.x);
+          const rubberBoost = Math.min(0.24, (gapBehind / 900) * 0.22);
+          const staminaWave = Math.sin(race.elapsed * r.waveFreq + r.wavePhase) * 0.22;
+          const microJitter = (Math.random() - 0.5) * 0.22;
+
+          let speedMult = 1 + staminaWave + rubberBoost + microJitter;
+          if (r.burstTimer > 0) speedMult *= 1.55;
+          if (r.stumbleTimer > 0) speedMult *= 0.26;
+          if (r.jumpTimer > 0) speedMult *= 1.16;
+
+          const targetSpeed = Math.max(r.baseSpeed * 0.22, r.baseSpeed * speedMult);
+          r.speed += (targetSpeed - r.speed) * Math.min(1, dt * 4.5);
+          r.x += r.speed * dt;
+          r.stridePhase += dt * (r.stumbleTimer > 0 ? 4 : r.burstTimer > 0 ? 22 : 14.5);
+
+          // Dust puffs while sprinting fast
+          if (r.burstTimer > 0 && Math.random() < 0.45) {
+            spawnParticles(r.x - 16, r.y + 18, 1, "#fde047", 1.3);
+          } else if (r.stumbleTimer <= 0 && Math.random() < 0.14) {
+            spawnParticles(r.x - 14, r.y + 18, 1, "rgba(255,255,255,0.75)", 0.75);
+          }
+
+          // Check obstacle collisions strictly along THIS runner's own lane!
+          const laneObs = r.obstacles || [];
+          for (let i = 0; i < laneObs.length; i++) {
+            const obs = laneObs[i];
+            if (r.hitObstacles.has(obs.id)) continue;
+            if (Math.abs(r.x - obs.x) < 22) {
+              r.hitObstacles.add(obs.id);
+              handleObstacleInteraction(r, obs);
+            }
+          }
+
+          // Check Finish Line!
+          if (r.x >= FINISH_X) {
+            r.finished = true;
+            r.finishTime = race.elapsed;
+            race.finishOrder.push(r);
+            r.finishRank = race.finishOrder.length;
+
+            if (r.finishRank === 1) {
+              SoundFX.victory();
+              Confetti.victoryShower();
+              addFloatText(r.x, r.y - 44, "VÔ ĐỊCH!", "#f59e0b");
+              setCameraCaption("NHÀ VÔ ĐỊCH ĐÃ LỘ DIỆN!", `${r.name} cán đích đầu tiên (${r.finishTime.toFixed(2)}s)!`, true);
+              // Give 1.9 seconds for 2nd & 3rd place to cross dramatically, then open Victory Podium
+              race.victoryTimer = setTimeout(() => {
+                race.phase = "FINISHED";
+                updateUIChrome();
+                openVictoryModal();
+              }, 1950);
+            } else if (r.finishRank <= 3) {
+              Confetti.burst(35, 0.6, 0.45);
+              addFloatText(r.x, r.y - 40, `HẠNG ${r.finishRank}!`, "#16a34a");
+            }
+          }
+        });
+
+        // Update clock & minimap & periodic leaderboard
+        document.getElementById("race-clock").textContent = race.elapsed.toFixed(1) + "s";
+        updateMinimapDots();
+        if (race.elapsed - race.lastLeaderboardSync >= 0.25) {
+          race.lastLeaderboardSync = race.elapsed;
+          syncLeaderboardDOM();
+        }
+      }
+
+      function handleObstacleInteraction(racer, obs) {
+        const isLeaderOrFocused =
+          racer.id === race.lastLeaderId || racer.id === race.focusRacerId;
+
+        if (obs.type === "mystery") {
+          // Ô Bí Ẩn (?): 3 random race events!
+          const roll = Math.random();
+          if (roll < 0.48) {
+            // Turbo Boost!
+            racer.burstTimer = 2.6;
+            racer.happyTimer = 1.05;
+            racer.jumpTimer = 0.55;
+            racer.jumpDuration = 0.55;
+            spawnParticles(racer.x, racer.y, 10, "#facc15", 1.6);
+            addFloatText(racer.x, racer.y - 36, "TĂNG TỐC!", "#d97706");
+            if (isLeaderOrFocused) SoundFX.boost();
+            if (race.camMode === "auto" && race.directorState === "PACK" && race.elapsed > 2) {
+              race.directorState = "ACTION_ZOOM";
+              race.focusRacerId = racer.id;
+              race.directorTimer = 2.4;
+              SoundFX.cameraZoom();
+              setCameraCaption("Ô BÍ ẨN · TĂNG TỐC!", `${racer.name} kích hoạt siêu tốc độ!`, true);
+            }
+          } else if (roll < 0.8) {
+            // Shield!
+            racer.shield = true;
+            racer.happyTimer = 0.95;
+            spawnParticles(racer.x, racer.y, 8, "#38bdf8", 1.1);
+            addFloatText(racer.x, racer.y - 36, "KHIÊN BẢO VỆ!", "#0284c7");
+            if (isLeaderOrFocused) SoundFX.shield();
+          } else {
+            // Bouncy Spring Super Hop!
+            racer.burstTimer = 1.6;
+            racer.happyTimer = 1.1;
+            racer.jumpTimer = 0.72;
+            racer.jumpDuration = 0.72;
+            spawnParticles(racer.x, racer.y, 8, "#f472b6", 1.3);
+            addFloatText(racer.x, racer.y - 36, "BẬT NHẢY VUI!", "#db2777");
+            if (isLeaderOrFocused) SoundFX.jump();
+          }
+          return;
+        }
+
+        // Standard random obstacle: shield glides right over, otherwise chance to leap cleanly OR cute stumble!
+        if (racer.shield) {
+          racer.shield = false;
+          racer.happyTimer = 0.85;
+          racer.jumpTimer = 0.5;
+          racer.jumpDuration = 0.5;
+          racer.burstTimer = Math.max(racer.burstTimer, 0.9);
+          spawnParticles(racer.x, racer.y, 8, "#7dd3fc", 1.2);
+          addFloatText(racer.x, racer.y - 34, "KHIÊN ĐỠ ĐÒN!", "#0284c7");
+          if (isLeaderOrFocused) SoundFX.shield();
+          return;
+        }
+
+        // 72% clean athletic hurdle jump, 28% funny short stumble
+        if (Math.random() < 0.72) {
+          racer.jumpTimer = 0.52;
+          racer.jumpDuration = 0.52;
+          if (obs.type === "water") spawnParticles(racer.x, racer.y + 16, 6, "#38bdf8", 1.0);
+          else if (obs.type === "mud") spawnParticles(racer.x, racer.y + 16, 6, "#92400e", 0.9);
+          else spawnParticles(racer.x, racer.y + 16, 4, "#ffffff", 0.9);
+          if (isLeaderOrFocused) SoundFX.jump();
+        } else {
+          racer.stumbleTimer = 0.95;
+          spawnParticles(racer.x, racer.y + 10, 7, "#fca5a5", 0.9);
+          addFloatText(racer.x, racer.y - 34, `Vấp ${obs.name}!`, "#dc2626");
+          if (isLeaderOrFocused) SoundFX.stumble();
+        }
+      }
+
+      /* =====================================================================
+         8. VẼ ĐỒ HỌA HOẠT HÌNH 60FPS TRÊN CANVAS (BẦU TRỜI, CHƯỚNG NGẠI VẬT, CHIBI)
+      ===================================================================== */
+      const raceCanvas = document.getElementById("race-canvas");
+      const rCtx = raceCanvas.getContext("2d");
+
+      function resizeRaceCanvas() {
+        const vp = document.getElementById("camera-viewport");
+        if (!vp || !raceCanvas) return;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const w = vp.clientWidth || 1000;
+        const h = vp.clientHeight || 420;
+        if (raceCanvas.width !== Math.round(w * dpr) || raceCanvas.height !== Math.round(h * dpr)) {
+          raceCanvas.width = Math.round(w * dpr);
+          raceCanvas.height = Math.round(h * dpr);
+        }
+      }
+
+      function getRunnerScale(total) {
+        return total > 34 ? 0.56 : total > 24 ? 0.66 : total > 15 ? 0.78 : total > 10 ? 0.88 : total > 6 ? 0.96 : 1.06;
+      }
+
+      function getLaneObstacleScale(laneH) {
+        return Math.max(0.42, Math.min(1.05, laneH / 38));
+      }
+
+      function drawLaneObstacleGround(ctx, obs, obsScale) {
+        const x = obs.x;
+        const groundY = obs.groundY;
+        const s = obsScale || 1;
+
+        if (obs.type === "water") {
+          const obsSprite = obstacleSpriteImages.water;
+          const hasSprite = isSpriteReady(obsSprite);
+          ctx.save();
+          ctx.translate(x, groundY);
+          ctx.scale(s, s);
+          if (hasSprite) {
+            const prevQ = ctx.imageSmoothingQuality;
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(obsSprite, -40, -18, 80, 30);
+            if (prevQ) ctx.imageSmoothingQuality = prevQ;
+          } else {
+            // Flat grounded water puddle straight in the lane floor
+            ctx.fillStyle = "rgba(14, 116, 144, 0.22)";
+            ctx.beginPath(); ctx.ellipse(0, 1.5, 32, 9.5, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#38bdf8";
+            ctx.strokeStyle = "#0284c7";
+            ctx.lineWidth = 2.1;
+            ctx.beginPath(); ctx.ellipse(0, 0, 29, 8.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#bae6fd";
+            ctx.beginPath(); ctx.ellipse(-6, -1.6, 14, 3.2, -0.06, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "rgba(255,255,255,0.78)";
+            ctx.beginPath(); ctx.ellipse(9, 1.5, 6.5, 1.8, 0.08, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        } else if (obs.type === "mystery") {
+          // Subtle golden ground pad right under this lane's ? box
+          ctx.save();
+          ctx.translate(x, groundY);
+          ctx.scale(s, s);
+          ctx.fillStyle = "rgba(250, 204, 21, 0.32)";
+          ctx.beginPath(); ctx.ellipse(0, 0, 26, 7.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawObstaclePropAtGround(ctx, obs, groundY, obsScale) {
+        const x = obs.x;
+        const s = obsScale || 1;
+        const obsSprite = obstacleSpriteImages[obs.type];
+        const hasSprite = obs.type !== "mystery" && isSpriteReady(obsSprite);
+
+        ctx.save();
+        // Origin (0, 0) is the EXACT ground contact point on this runner's lane floor!
+        ctx.translate(x, groundY);
+        ctx.scale(s, s);
+
+        if (hasSprite) {
+          // Ground contact shadow directly underneath the obstacle base
+          ctx.fillStyle = "rgba(15, 23, 42, 0.26)";
+          ctx.beginPath();
+          ctx.ellipse(0, 0, obs.type === "desk" ? 26 : 22, 5.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          const prevQ = ctx.imageSmoothingQuality;
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          const drawW = obs.type === "desk" ? 60 : 52;
+          const drawH = obs.type === "desk" ? 54 : 52;
+          // Tuck base slightly onto the ground shadow to compensate for PNG bottom padding
+          ctx.drawImage(obsSprite, -drawW / 2, 5 - drawH, drawW, drawH);
+          if (prevQ) ctx.imageSmoothingQuality = prevQ;
+          ctx.restore();
+          return;
+        }
+
+        switch (obs.type) {
+          case "desk":
+            // Ground contact shadow directly beneath the 4 desk legs
+            ctx.fillStyle = "rgba(120, 53, 15, 0.26)";
+            ctx.beginPath(); ctx.ellipse(0, 0, 27, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+            // Desk & bench legs planted firmly at y = 0
+            ctx.fillStyle = "#78350f";
+            ctx.fillRect(-20, -20, 5, 20);
+            ctx.fillRect(15, -20, 5, 20);
+            ctx.fillRect(-13, -10, 4, 10);
+            ctx.fillRect(9, -10, 4, 10);
+            // Wooden bench seat
+            ctx.fillStyle = "#d97706";
+            ctx.strokeStyle = "#78350f";
+            ctx.lineWidth = 2.2;
+            roundRectPath(ctx, -21, -13, 42, 7, 3); ctx.fill(); ctx.stroke();
+            // Wooden desk top
+            ctx.fillStyle = "#f59e0b";
+            roundRectPath(ctx, -24, -29, 48, 11, 4); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#fef3c7";
+            ctx.fillRect(-19, -26, 38, 3);
+            break;
+          case "books":
+            // Ground contact shadow flush under bottom textbook
+            ctx.fillStyle = "rgba(15, 23, 42, 0.24)";
+            ctx.beginPath(); ctx.ellipse(0, 0, 24, 6, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#1e293b";
+            ctx.lineWidth = 2.2;
+            // Bottom blue textbook sitting squarely at y = 0
+            ctx.fillStyle = "#3b82f6";
+            roundRectPath(ctx, -21, -11, 42, 11, 3); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(-15, -8, 28, 4);
+            // Middle green textbook
+            ctx.fillStyle = "#22c55e";
+            roundRectPath(ctx, -18, -21, 38, 10, 3); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(-12, -18, 26, 4);
+            // Top red textbook
+            ctx.fillStyle = "#ef4444";
+            roundRectPath(ctx, -19, -31, 36, 10, 3); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#fef08a";
+            ctx.fillRect(-12, -28, 22, 4);
+            break;
+          case "cone":
+            // Ground contact shadow directly under cone rubber base
+            ctx.fillStyle = "rgba(15, 23, 42, 0.25)";
+            ctx.beginPath(); ctx.ellipse(0, 0, 20, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+            // Square base sitting firmly at y = 0
+            ctx.fillStyle = "#ea580c";
+            ctx.strokeStyle = "#7c2d12";
+            ctx.lineWidth = 2.3;
+            roundRectPath(ctx, -18, -7, 36, 7, 3); ctx.fill(); ctx.stroke();
+            // Cone body
+            ctx.fillStyle = "#f97316";
+            ctx.beginPath();
+            ctx.moveTo(-13, -6); ctx.lineTo(-4, -35); ctx.lineTo(4, -35); ctx.lineTo(13, -6);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            // Reflective white stripe
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.moveTo(-9.5, -16); ctx.lineTo(-7, -24); ctx.lineTo(7, -24); ctx.lineTo(9.5, -16);
+            ctx.closePath(); ctx.fill();
+            break;
+          case "mystery":
+            // Ground contact shadow directly beneath the ? crate
+            ctx.fillStyle = "rgba(120, 53, 15, 0.26)";
+            ctx.beginPath(); ctx.ellipse(0, 0, 21, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+            // Mystery ? crate resting squarely on the ground at y = 0
+            ctx.fillStyle = "#facc15";
+            ctx.strokeStyle = "#b45309";
+            ctx.lineWidth = 2.8;
+            roundRectPath(ctx, -17, -34, 34, 34, 8); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#fef08a";
+            roundRectPath(ctx, -12, -29, 24, 24, 5); ctx.fill();
+            ctx.fillStyle = "#b45309";
+            ctx.font = "900 22px Arial, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("?", 0, -16);
+            break;
+        }
+        ctx.restore();
+      }
+
+      function isSpriteReady(img) {
+        return Boolean(
+          img &&
+          ((img.complete && img.naturalWidth > 0) || (img instanceof HTMLCanvasElement && img.width > 0))
+        );
+      }
+
+      function getCharacterSpriteForRacer(r) {
+        const map = r.gender === "male" ? maleSpriteImages : femaleSpriteImages;
+        let state = "idle";
+        if (r.stumbleTimer > 0) {
+          state = "trip";
+        } else if (r.finished || r.happyTimer > 0) {
+          state = "happy";
+        } else if (race.phase === "READY" || race.phase === "COUNTDOWN" || race.phase === "PAUSED") {
+          state = "idle";
+        } else if (r.jumpTimer > 0) {
+          state = isSpriteReady(map.jump) ? "jump" : "runRight";
+        } else {
+          state = Math.sin(r.stridePhase) >= 0 ? "runRight" : "runLeft";
+        }
+        const img = isSpriteReady(map[state]) ? map[state] : map.idle;
+        if (isSpriteReady(img)) {
+          return { img, state };
+        }
+        return null;
+      }
+
+      function drawChibiRunner(ctx, r, isLeader, scaleFactor) {
+        const t = CHIBI_THEMES[r.themeIdx % CHIBI_THEMES.length];
+        const s = scaleFactor || 1;
+        const charSprite = getCharacterSpriteForRacer(r);
+        const usingSprite = Boolean(charSprite);
+
+        // Jump arc height
+        let jumpY = 0;
+        if (r.jumpTimer > 0) {
+          const p = 1 - r.jumpTimer / r.jumpDuration;
+          jumpY = -Math.sin(p * Math.PI) * 46 * s;
+        }
+
+        // Running stride bounce & tilt (feet planted solidly when standing READY/PAUSED)
+        let jogBounce = 0;
+        if (race.phase === "READY" || race.phase === "PAUSED") {
+          jogBounce = 0;
+        } else if (r.stumbleTimer > 0) {
+          jogBounce = usingSprite ? Math.abs(Math.sin(race.elapsed * 18)) * 2 * s : 0;
+        } else if (r.finished && usingSprite) {
+          jogBounce = Math.abs(Math.sin(r.stridePhase * 0.9)) * -9 * s;
+        } else {
+          jogBounce = Math.abs(Math.sin(r.stridePhase)) * -(usingSprite ? 5 : 6) * s;
+        }
+
+        let tilt = 0;
+        if (usingSprite) {
+          if (r.stumbleTimer > 0) tilt = Math.sin(race.elapsed * 22) * 0.14;
+          else if (r.jumpTimer > 0) tilt = -0.06;
+          else if (r.finished || r.happyTimer > 0) tilt = Math.sin(r.stridePhase * 0.9) * 0.06;
+          else if (race.phase === "RUNNING") tilt = (r.burstTimer > 0 ? 0.08 : 0.03) + Math.sin(r.stridePhase) * 0.035;
+        } else {
+          tilt =
+            r.stumbleTimer > 0 ? Math.sin(race.elapsed * 26) * 0.34 :
+            r.burstTimer > 0 ? 0.24 :
+            race.phase === "RUNNING" && !r.finished ? 0.12 + Math.sin(r.stridePhase) * 0.08 : 0;
+        }
+
+        ctx.save();
+        ctx.translate(r.x, r.y);
+
+        // Ground shadow (stays on track while character leaps!)
+        ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
+        ctx.beginPath();
+        const shadowScale = Math.max(0.55, 1 + jumpY / 90);
+        const shadowRx = (usingSprite ? 20 : 18) * s * shadowScale;
+        ctx.ellipse(0, 20 * s, shadowRx, 5.5 * s * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Speed aura behind leader or boosted runner
+        if (r.burstTimer > 0 || (isLeader && race.phase === "RUNNING")) {
+          ctx.strokeStyle = r.burstTimer > 0 ? "rgba(250, 204, 21, 0.85)" : "rgba(255, 255, 255, 0.65)";
+          ctx.lineWidth = 3 * s;
+          ctx.lineCap = "round";
+          for (let k = 0; k < 3; k++) {
+            const ly = (-16 + k * 11) * s;
+            const len = (18 + (k % 2) * 12) * s;
+            ctx.beginPath();
+            ctx.moveTo(-(usingSprite ? 26 : 22) * s, ly);
+            ctx.lineTo(-(usingSprite ? 26 : 22) * s - len, ly);
+            ctx.stroke();
+          }
+        }
+
+        ctx.translate(0, jumpY + jogBounce);
+        ctx.rotate(tilt);
+
+        // Optional custom avatar image from ASSET_CONFIG OR animated Male/Female Chibi Sprite
+        const customImg = customAvatarImages[r.themeIdx];
+        if (customImg && customImg.complete && customImg.naturalWidth > 0) {
+          ctx.drawImage(customImg, -24 * s, -28 * s, 48 * s, 48 * s);
+        } else if (charSprite) {
+          const spriteSize = 82 * s;
+          const prevQuality = ctx.imageSmoothingQuality;
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          // Slight lively squash/stretch while sprinting
+          let sx = 1;
+          let sy = 1;
+          if (charSprite.state === "runRight" || charSprite.state === "runLeft") {
+            const pulse = Math.sin(r.stridePhase * 2) * 0.035;
+            sx = 1 + pulse;
+            sy = 1 - pulse;
+          }
+          ctx.save();
+          ctx.scale(sx, sy);
+          ctx.drawImage(
+            charSprite.img,
+            -spriteSize * 0.52,
+            20 * s - spriteSize * 0.92,
+            spriteSize,
+            spriteSize
+          );
+          ctx.restore();
+          if (prevQuality) ctx.imageSmoothingQuality = prevQuality;
+        } else {
+          // Animated swinging shoes!
+          const legSwing = Math.sin(r.stridePhase) * 7 * s;
+          ctx.fillStyle = "#1e293b";
+          ctx.beginPath(); ctx.ellipse(-7 * s + legSwing, 17 * s, 6 * s, 3.8 * s, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(7 * s - legSwing, 17 * s, 6 * s, 3.8 * s, 0, 0, Math.PI * 2); ctx.fill();
+
+          // Ears
+          ctx.fillStyle = t.hood;
+          ctx.strokeStyle = "#1e293b";
+          ctx.lineWidth = 2.2 * s;
+          if (t.ear === "rabbit") {
+            ctx.beginPath(); ctx.ellipse(-10 * s, -24 * s, 5 * s, 11 * s, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(10 * s, -24 * s, 5 * s, 11 * s, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          } else if (t.ear === "cat") {
+            ctx.beginPath(); ctx.moveTo(-16 * s, -12 * s); ctx.lineTo(-14 * s, -27 * s); ctx.lineTo(-3 * s, -18 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(16 * s, -12 * s); ctx.lineTo(14 * s, -27 * s); ctx.lineTo(3 * s, -18 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+          } else {
+            ctx.beginPath(); ctx.arc(-13 * s, -19 * s, 6.5 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.arc(13 * s, -19 * s, 6.5 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          }
+
+          // Body
+          ctx.fillStyle = t.body;
+          roundRectPath(ctx, -12 * s, 1 * s, 24 * s, 16 * s, 7 * s);
+          ctx.fill();
+          ctx.stroke();
+
+          // Head hood
+          ctx.fillStyle = t.hood;
+          ctx.beginPath(); ctx.arc(0, -8 * s, 17 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+          // Face
+          ctx.fillStyle = "#ffedd5";
+          ctx.beginPath(); ctx.ellipse(2 * s, -6 * s, 13 * s, 11.5 * s, 0, 0, Math.PI * 2); ctx.fill();
+
+          // Rosy cheeks
+          ctx.fillStyle = "rgba(251, 113, 133, 0.6)";
+          ctx.beginPath(); ctx.ellipse(-7 * s, -3 * s, 2.8 * s, 1.8 * s, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(11 * s, -3 * s, 2.8 * s, 1.8 * s, 0, 0, Math.PI * 2); ctx.fill();
+
+          // Eyes & expression
+          ctx.strokeStyle = "#1e293b";
+          ctx.fillStyle = "#1e293b";
+          ctx.lineWidth = 2.1 * s;
+          ctx.lineCap = "round";
+          if (r.stumbleTimer > 0) {
+            // Dizzy >_<
+            ctx.beginPath(); ctx.moveTo(-6 * s, -10 * s); ctx.lineTo(-2 * s, -7.5 * s); ctx.lineTo(-6 * s, -5 * s); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(10 * s, -10 * s); ctx.lineTo(6 * s, -7.5 * s); ctx.lineTo(10 * s, -5 * s); ctx.stroke();
+            ctx.beginPath(); ctx.arc(2 * s, 0.5 * s, 2.5 * s, 0, Math.PI * 2); ctx.stroke();
+          } else if (r.burstTimer > 0 || r.finished) {
+            // Happy ^ ^
+            ctx.beginPath(); ctx.arc(-4 * s, -7 * s, 3 * s, Math.PI, 0); ctx.stroke();
+            ctx.beginPath(); ctx.arc(8 * s, -7 * s, 3 * s, Math.PI, 0); ctx.stroke();
+            ctx.fillStyle = "#ef4444";
+            ctx.beginPath(); ctx.arc(2 * s, -2 * s, 4 * s, 0, Math.PI); ctx.fill(); ctx.stroke();
+          } else {
+            ctx.beginPath(); ctx.arc(-3.5 * s, -8 * s, 2.6 * s, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(8 * s, -8 * s, 2.6 * s, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(2.5 * s, -3 * s, 3.2 * s, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+          }
+        }
+
+        // Golden Crown for current #1 Fastest Leader!
+        if (isLeader && race.phase !== "READY") {
+          const crownY = usingSprite ? -48 * s : -25 * s;
+          const crownImg = uiSpriteImages.crown;
+          if (isSpriteReady(crownImg)) {
+            const aspect = (crownImg.naturalWidth && crownImg.naturalHeight)
+              ? crownImg.naturalWidth / crownImg.naturalHeight
+              : 1.62;
+            const crownW = (usingSprite ? 30 : 24) * s;
+            const crownH = crownW / aspect;
+            const prevQuality = ctx.imageSmoothingQuality;
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(crownImg, -crownW * 0.5, crownY - crownH + 4 * s, crownW, crownH);
+            if (prevQuality) ctx.imageSmoothingQuality = prevQuality;
+          } else {
+            ctx.fillStyle = "#facc15";
+            ctx.strokeStyle = "#92400e";
+            ctx.lineWidth = 2 * s;
+            ctx.beginPath();
+            ctx.moveTo(-10 * s, crownY);
+            ctx.lineTo(-8 * s, crownY - 11 * s);
+            ctx.lineTo(-2 * s, crownY - 5 * s);
+            ctx.lineTo(0, crownY - 14 * s);
+            ctx.lineTo(2 * s, crownY - 5 * s);
+            ctx.lineTo(8 * s, crownY - 11 * s);
+            ctx.lineTo(10 * s, crownY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+
+        // Shield bubble if active
+        if (r.shield) {
+          ctx.strokeStyle = "#38bdf8";
+          ctx.fillStyle = "rgba(56, 189, 248, 0.22)";
+          ctx.lineWidth = 3 * s;
+          ctx.beginPath();
+          ctx.arc(0, (usingSprite ? -14 : -4) * s, (usingSprite ? 34 : 26) * s, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.restore();
+
+        // Crisp readable name tag right below runner (always upright)
+        const showTag = race.racers.length <= 24 || isLeader || r.id === race.focusRacerId || race.camZoom > 1.35;
+        if (showTag) {
+          ctx.save();
+          ctx.translate(r.x, r.y + jumpY + 26 * s);
+          const fontPx = Math.max(10, Math.round(12.5 * s));
+          ctx.font = `800 ${fontPx}px Segoe UI, Arial, sans-serif`;
+          const textW = ctx.measureText(r.name).width;
+          const padX = 7 * s;
+          const boxW = Math.min(115 * s, textW + padX * 2);
+          const boxH = 18 * s;
+
+          ctx.fillStyle = isLeader ? "#f97316" : "rgba(255, 255, 255, 0.94)";
+          ctx.strokeStyle = isLeader ? "#ffffff" : r.color;
+          ctx.lineWidth = 1.8 * s;
+          roundRectPath(ctx, -boxW / 2, -boxH / 2, boxW, boxH, 5 * s);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = isLeader ? "#ffffff" : "#0f172a";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(r.name, 0, 0.5, boxW - 6);
+          ctx.restore();
+        }
+      }
+
+      function roundRectPath(ctx, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+
+      function renderRaceFrame() {
+        resizeRaceCanvas();
+        const cw = raceCanvas.width;
+        const ch = raceCanvas.height;
+        const ctx = rCtx;
+
+        ctx.save();
+        ctx.clearRect(0, 0, cw, ch);
+
+        // Map virtual WORLD_H (600) onto canvas height ch, then apply camera zoom & pan
+        const baseScale = ch / WORLD_H;
+        const totalScale = baseScale * race.camZoom;
+
+        ctx.translate(cw * 0.5, ch * 0.5);
+        ctx.scale(totalScale, totalScale);
+        ctx.translate(-race.camX, -race.camY);
+
+        // 1. Sky backdrop
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, SKY_H + 30);
+        skyGrad.addColorStop(0, "#38bdf8");
+        skyGrad.addColorStop(0.65, "#7dd3fc");
+        skyGrad.addColorStop(1, "#e0f2fe");
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, WORLD_W, SKY_H + 30);
+
+        const sceneryVisHalfW = (cw / totalScale) * 0.5 + 220;
+        const sceneryMinX = race.camX - sceneryVisHalfW;
+        const sceneryMaxX = race.camX + sceneryVisHalfW;
+
+        // Smiling sun gently parallaxed with camera
+        const sunX = race.camX - (cw / totalScale) * 0.36;
+        const sunImg = scenerySpriteImages.sun;
+        ctx.save();
+        ctx.translate(sunX, 56);
+        if (isSpriteReady(sunImg)) {
+          const sunRot = Math.sin(race.elapsed * 1.2) * 0.05;
+          const sunPulse = 1 + Math.sin(race.elapsed * 2.1) * 0.025;
+          ctx.rotate(sunRot);
+          ctx.scale(sunPulse, sunPulse);
+          const prevQ = ctx.imageSmoothingQuality;
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(sunImg, -48, -48, 96, 96);
+          if (prevQ) ctx.imageSmoothingQuality = prevQ;
+        } else {
+          ctx.fillStyle = "#facc15";
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#78350f";
+          ctx.beginPath(); ctx.arc(-9, -4, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(9, -4, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#78350f";
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(0, 3, 9, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        }
+        ctx.restore();
+
+        // Clouds
+        const cloudImg = scenerySpriteImages.cloud;
+        const hasCloudImg = isSpriteReady(cloudImg);
+        const cloudAspect = hasCloudImg && cloudImg.naturalHeight
+          ? cloudImg.naturalWidth / cloudImg.naturalHeight
+          : 1.44;
+        race.clouds.forEach((c) => {
+          if (c.x < sceneryMinX || c.x > sceneryMaxX) return;
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.scale(c.scale, c.scale);
+          if (hasCloudImg) {
+            const cwImg = 114;
+            const chImg = cwImg / cloudAspect;
+            ctx.globalAlpha = 0.94;
+            const prevQ = ctx.imageSmoothingQuality;
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(cloudImg, -cwImg * 0.5, -chImg * 0.5, cwImg, chImg);
+            if (prevQ) ctx.imageSmoothingQuality = prevQ;
+          } else {
+            ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+            ctx.beginPath();
+            ctx.arc(0, 0, 22, 0, Math.PI * 2);
+            ctx.arc(24, -6, 26, 0, Math.PI * 2);
+            ctx.arc(52, 0, 20, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        });
+
+        // Rolling green hills
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(0, SKY_H + 20);
+        for (let x = 0; x <= WORLD_W; x += 260) {
+          ctx.quadraticCurveTo(x + 130, SKY_H - 55, x + 260, SKY_H + 15);
+        }
+        ctx.lineTo(WORLD_W, SKY_H + 35);
+        ctx.lineTo(0, SKY_H + 35);
+        ctx.closePath();
+        if (grassTilePattern) {
+          ctx.fillStyle = grassTilePattern;
+          ctx.fill();
+          // Soft atmospheric sunlight haze on distant hills so foreground grass pops
+          ctx.fillStyle = "rgba(187, 247, 208, 0.36)";
+          ctx.fill();
+        } else {
+          ctx.fillStyle = "#86efac";
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Lush grass verge above & below track
+        if (grassTilePattern) {
+          ctx.save();
+          ctx.fillStyle = grassTilePattern;
+          ctx.fillRect(0, SKY_H, WORLD_W, WORLD_H - SKY_H);
+          // Subtle soft meadow border highlight at horizon line
+          const grassShade = ctx.createLinearGradient(0, SKY_H, 0, TRACK_TOP);
+          grassShade.addColorStop(0, "rgba(22, 163, 74, 0.16)");
+          grassShade.addColorStop(1, "rgba(22, 163, 74, 0)");
+          ctx.fillStyle = grassShade;
+          ctx.fillRect(0, SKY_H, WORLD_W, TRACK_TOP - SKY_H);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = "#22c55e";
+          ctx.fillRect(0, SKY_H, WORLD_W, WORLD_H - SKY_H);
+        }
+
+        // Trees firmly rooted on the grass behind the track fence
+        const treeImg = scenerySpriteImages.tree;
+        const hasTreeImg = isSpriteReady(treeImg);
+        race.trees.forEach((tr) => {
+          if (tr.x < sceneryMinX || tr.x > sceneryMaxX) return;
+          ctx.save();
+          ctx.translate(tr.x, tr.y);
+          ctx.scale(tr.scale, tr.scale);
+          if (hasTreeImg) {
+            const treeSize = 108;
+            const prevQ = ctx.imageSmoothingQuality;
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(treeImg, -treeSize * 0.5, -treeSize * 0.9, treeSize, treeSize);
+            if (prevQ) ctx.imageSmoothingQuality = prevQ;
+          } else {
+            ctx.fillStyle = "#92400e";
+            ctx.fillRect(-5, -24, 10, 24);
+            ctx.fillStyle = tr.hue;
+            ctx.beginPath(); ctx.arc(0, -34, 22, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(-14, -26, 14, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(14, -26, 14, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        });
+
+        // Wooden picket fence along upper track edge
+        ctx.fillStyle = "#fef3c7";
+        ctx.strokeStyle = "#b45309";
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(0, TRACK_TOP - 22, WORLD_W, 5);
+        for (let x = 20; x < WORLD_W; x += 48) {
+          ctx.fillRect(x, TRACK_TOP - 28, 7, 22);
+        }
+
+        // 2. Main Cartoon Running Track Surface
+        const trackGrad = ctx.createLinearGradient(0, TRACK_TOP, 0, TRACK_BOTTOM);
+        trackGrad.addColorStop(0, "#fef3c7");
+        trackGrad.addColorStop(0.5, "#fde68a");
+        trackGrad.addColorStop(1, "#fcd34d");
+        ctx.fillStyle = trackGrad;
+        ctx.fillRect(0, TRACK_TOP, WORLD_W, TRACK_BOTTOM - TRACK_TOP);
+
+        // Crisp white track borders
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, TRACK_TOP, WORLD_W, 5);
+        ctx.fillRect(0, TRACK_BOTTOM - 5, WORLD_W, 5);
+
+        // Dynamic lane bands & horizontal lane divider lines ("đường chỉ") matching exact racer count!
+        const laneTotal = Math.max(1, race.racers.length);
+        const trackInnerTop = TRACK_TOP + 5;
+        const trackInnerBottom = TRACK_BOTTOM - 5;
+        const laneGap = (trackInnerBottom - trackInnerTop) / laneTotal;
+
+        for (let i = 0; i < laneTotal; i++) {
+          const ly = trackInnerTop + i * laneGap;
+          if (i % 2 === 1) {
+            ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+            ctx.fillRect(0, ly, WORLD_W, laneGap);
+          }
+          // Subtle lane number near Start Line
+          if (laneGap >= 13) {
+            ctx.fillStyle = "rgba(146, 64, 14, 0.48)";
+            ctx.font = `900 ${Math.max(9, Math.min(14, Math.floor(laneGap * 0.46)))}px Segoe UI, Arial, sans-serif`;
+            ctx.textAlign = "right";
+            ctx.textBaseline = "middle";
+            ctx.fillText(String(i + 1), START_X - 18, ly + laneGap * 0.52);
+          }
+        }
+
+        ctx.strokeStyle = laneTotal > 22 ? "rgba(255, 255, 255, 0.52)" : "rgba(255, 255, 255, 0.78)";
+        ctx.lineWidth = laneTotal > 22 ? 1.25 : 2;
+        for (let i = 1; i < laneTotal; i++) {
+          const ly = trackInnerTop + i * laneGap;
+          ctx.beginPath();
+          ctx.moveTo(0, ly);
+          ctx.lineTo(WORLD_W, ly);
+          ctx.stroke();
+        }
+
+        // Distance markers along bottom grass (100m, 200m...)
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 13px Segoe UI, Arial, sans-serif";
+        ctx.textAlign = "center";
+        for (let pct = 10; pct <= 90; pct += 10) {
+          const mx = START_X + ((FINISH_X - START_X) * pct) / 100;
+          ctx.fillText(pct + "%", mx, TRACK_BOTTOM + 18);
+        }
+
+        // Start Line Checkered Strip
+        const sq = 16;
+        for (let y = TRACK_TOP + 5, row = 0; y < TRACK_BOTTOM - 5; y += sq, row++) {
+          ctx.fillStyle = row % 2 === 0 ? "#0284c7" : "#ffffff";
+          ctx.fillRect(START_X - 10, y, sq, Math.min(sq, TRACK_BOTTOM - 5 - y));
+          ctx.fillStyle = row % 2 === 0 ? "#ffffff" : "#0284c7";
+          ctx.fillRect(START_X - 10 + sq, y, sq, Math.min(sq, TRACK_BOTTOM - 5 - y));
+        }
+
+        // Finish Line Checkered Strip + Red Ribbon + Golden Trophy Arch!
+        for (let y = TRACK_TOP + 5, row = 0; y < TRACK_BOTTOM - 5; y += sq, row++) {
+          ctx.fillStyle = row % 2 === 0 ? "#1e293b" : "#ffffff";
+          ctx.fillRect(FINISH_X - 12, y, sq, Math.min(sq, TRACK_BOTTOM - 5 - y));
+          ctx.fillStyle = row % 2 === 0 ? "#ffffff" : "#1e293b";
+          ctx.fillRect(FINISH_X - 12 + sq, y, sq, Math.min(sq, TRACK_BOTTOM - 5 - y));
+        }
+        // Finish red tape
+        ctx.fillStyle = race.finishOrder.length > 0 ? "rgba(239,68,68,0.28)" : "#ef4444";
+        ctx.fillRect(FINISH_X + 2, TRACK_TOP, 7, TRACK_BOTTOM - TRACK_TOP);
+
+        // Big Golden Finish Arch Banner with sturdy ground poles planted on the track border
+        ctx.save();
+        ctx.translate(FINISH_X + 4, TRACK_TOP);
+        // Left & right support poles planted firmly on ground
+        ctx.fillStyle = "#b45309";
+        ctx.fillRect(-66, -54, 10, 58);
+        ctx.fillRect(56, -54, 10, 58);
+        ctx.fillStyle = "#facc15";
+        ctx.fillRect(-64, -44, 6, 12);
+        ctx.fillRect(-64, -22, 6, 12);
+        ctx.fillRect(58, -44, 6, 12);
+        ctx.fillRect(58, -22, 6, 12);
+        // Arch banner
+        ctx.fillStyle = "#facc15";
+        ctx.strokeStyle = "#92400e";
+        ctx.lineWidth = 4;
+        roundRectPath(ctx, -78, -82, 156, 46, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#92400e";
+        ctx.font = "900 24px Segoe UI, Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("VẠCH ĐÍCH", 0, -59);
+        ctx.restore();
+
+        // Compute visible X window for super-fast 60fps culling (even with 45 lanes!)
+        const visHalfW = (cw / totalScale) * 0.5 + 110;
+        const minVisX = race.camX - visHalfW;
+        const maxVisX = race.camX + visHalfW;
+        const count = Math.max(1, race.racers.length);
+        const runnerScale = getRunnerScale(count);
+        const obsScale = getLaneObstacleScale(laneGap);
+
+        // 3. Draw flat ground layer for each lane's visible obstacles (water puddles & ? pads)
+        for (let i = 0; i < race.obstacles.length; i++) {
+          const obs = race.obstacles[i];
+          if (obs.x < minVisX || obs.x > maxVisX) continue;
+          if (obs.type === "water" || obs.type === "mystery") {
+            drawLaneObstacleGround(ctx, obs, obsScale);
+          }
+        }
+
+        // 4. Draw Dust & Splash Particles
+        race.particles.forEach((p) => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // 5. Depth-sort each lane's solid obstacles & Chibi Runners together by exact lane groundY!
+        const sortedByRank = getSortedRacers();
+        const leaderId = sortedByRank[0] ? sortedByRank[0].id : null;
+
+        const renderables = [];
+        for (let i = 0; i < race.obstacles.length; i++) {
+          const obs = race.obstacles[i];
+          if (obs.type === "water") continue;
+          if (obs.x < minVisX || obs.x > maxVisX) continue;
+          renderables.push({ kind: "obs", sortY: obs.groundY - 0.1, obs });
+        }
+        race.racers.forEach((r) => {
+          renderables.push({ kind: "racer", sortY: r.groundY, r });
+        });
+        renderables.sort((a, b) => a.sortY - b.sortY);
+
+        renderables.forEach((item) => {
+          if (item.kind === "obs") {
+            drawObstaclePropAtGround(ctx, item.obs, item.obs.groundY, obsScale);
+          } else {
+            drawChibiRunner(ctx, item.r, item.r.id === leaderId, runnerScale);
+          }
+        });
+
+        // 6. Floating action texts ("TĂNG TỐC!", "Vấp Hố nước!", "VÔ ĐỊCH!")
+        race.floatTexts.forEach((f) => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, f.life);
+          ctx.font = "900 17px Segoe UI, Arial, sans-serif";
+          ctx.textAlign = "center";
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = "#ffffff";
+          ctx.strokeText(f.text, f.x, f.y);
+          ctx.fillStyle = f.color;
+          ctx.fillText(f.text, f.x, f.y);
+          ctx.restore();
+        });
+
+        ctx.restore();
+
+        // 7. Screen-space Broadcast Speed Lines Vignette during high-speed leader zoom!
+        if (race.speedLinesAlpha > 0.03) {
+          ctx.save();
+          ctx.globalAlpha = race.speedLinesAlpha * 0.45;
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 3;
+          const offset = (performance.now() * 0.5) % 90;
+          for (let y = 18; y < ch; y += 34) {
+            const leftLen = 40 + ((y * 17) % 65);
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(leftLen - offset * 0.25, y);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(cw, y + 12);
+            ctx.lineTo(cw - leftLen + offset * 0.25, y + 12);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      /* =====================================================================
+         9. MINIMAP, BẢNG XẾP HẠNG TRỰC TIẾP & MÀN HÌNH CHIẾN THẮNG
+      ===================================================================== */
+      function buildMinimapDots() {
+        const rail = document.getElementById("minimap-rail");
+        rail.querySelectorAll(".minimap-dot").forEach((d) => d.remove());
+        race.racers.forEach((r) => {
+          const dot = document.createElement("div");
+          dot.className = "minimap-dot";
+          dot.dataset.id = r.id;
+          dot.style.background = r.color;
+          dot.style.left = "0%";
+          rail.appendChild(dot);
+        });
+      }
+
+      function updateMinimapDots() {
+        const rail = document.getElementById("minimap-rail");
+        const sorted = getSortedRacers();
+        const leaderId = sorted[0] ? sorted[0].id : null;
+        race.racers.forEach((r) => {
+          const dot = rail.querySelector(`.minimap-dot[data-id="${r.id}"]`);
+          if (!dot) return;
+          const pct = Math.max(0, Math.min(100, ((r.x - START_X) / (FINISH_X - START_X)) * 100));
+          dot.style.left = pct.toFixed(1) + "%";
+          dot.classList.toggle("is-leader", r.id === leaderId);
+        });
+      }
+
+      function syncLeaderboardDOM() {
+        const lbList = document.getElementById("lb-list");
+        const lbCount = document.getElementById("lb-count-text");
+        const sorted = getSortedRacers();
+        lbCount.textContent = settings.mode === "team" ? `${sorted.length} Đội` : `${sorted.length} HS`;
+
+        lbList.innerHTML = sorted
+          .map((r, idx) => {
+            const pct = Math.max(0, Math.min(100, Math.round(((r.x - START_X) / (FINISH_X - START_X)) * 100)));
+            const rankCls = idx === 0 ? "r1" : idx === 1 ? "r2" : idx === 2 ? "r3" : "";
+            const rowCls =
+              r.id === race.focusRacerId ? "is-tracked" :
+              idx === 0 && race.phase !== "READY" ? "is-first" : "";
+            const rightLabel = r.finished ? `${r.finishTime.toFixed(1)}s` : `${pct}%`;
+            return `<div class="lb-row ${rowCls}" data-id="${r.id}">
+              <div class="lb-rank ${rankCls}">#${idx + 1}</div>
+              <div class="lb-swatch" style="background:${r.color};"></div>
+              <div class="lb-info">
+                <div class="lb-name">${escapeHTML(r.name)}</div>
+                <div class="lb-bar-wrap"><div class="lb-bar-fill" style="width:${pct}%;"></div></div>
+              </div>
+              <div class="lb-pct">${rightLabel}</div>
+            </div>`;
+          })
+          .join("");
+
+        lbList.querySelectorAll(".lb-row").forEach((row) => {
+          row.addEventListener("click", () => focusSpecificRacer(row.dataset.id));
+        });
+      }
+
+      function updateUIChrome() {
+        const heroLogo = document.getElementById("hero-logo-overlay");
+        if (heroLogo) heroLogo.classList.toggle("is-hidden", race.phase !== "READY");
+
+        const topMeta = document.getElementById("top-meta-text");
+        if (topMeta) topMeta.textContent = "Trò chơi được tạo bởi SlideLab";
+
+        // Sound button
+        const soundBtn = document.getElementById("btn-sound");
+        soundBtn.classList.toggle("is-muted", !SoundFX.enabled);
+        document.getElementById("label-sound").textContent = SoundFX.enabled ? "Âm thanh: Bật" : "Âm thanh: Tắt";
+
+        // Primary Start/Pause CTA
+        const startBtn = document.getElementById("btn-start-race");
+        const startLabel = document.getElementById("btn-start-label");
+
+        startBtn.disabled = race.phase === "COUNTDOWN";
+        startBtn.classList.toggle("is-running", race.phase === "RUNNING");
+
+        if (race.phase === "READY") {
+          startLabel.textContent = "BẮT ĐẦU CHẠY ĐUA!";
+        } else if (race.phase === "COUNTDOWN") {
+          startLabel.textContent = "CHUẨN BỊ XUẤT PHÁT...";
+        } else if (race.phase === "RUNNING") {
+          startLabel.textContent = "TẠM DỪNG CUỘC ĐUA";
+        } else if (race.phase === "PAUSED") {
+          startLabel.textContent = "TIẾP TỤC CHẠY ĐUA!";
+        } else {
+          startLabel.textContent = "ĐUA VÁN MỚI NGAY!";
+        }
+      }
+
+      function startRaceWithCountdown() {
+        if (race.phase === "RUNNING") {
+          race.phase = "PAUSED";
+          updateUIChrome();
+          return;
+        }
+        if (race.phase === "PAUSED") {
+          race.phase = "RUNNING";
+          updateUIChrome();
+          return;
+        }
+        if (race.phase === "FINISHED") {
+          buildWorldAndRacers();
+        }
+        if (race.phase !== "READY") return;
+
+        race.phase = "COUNTDOWN";
+        updateUIChrome();
+
+        const overlay = document.getElementById("countdown-overlay");
+        const textEl = document.getElementById("countdown-text");
+        overlay.classList.add("is-open");
+
+        const steps = ["3", "2", "1", "CHẠY!"];
+        let idx = 0;
+
+        function showStep() {
+          if (race.phase !== "COUNTDOWN") {
+            overlay.classList.remove("is-open");
+            return;
+          }
+          const val = steps[idx];
+          textEl.textContent = val;
+          textEl.style.animation = "none";
+          void textEl.offsetWidth;
+          textEl.style.animation = "countdownPop 0.72s cubic-bezier(0.16, 1, 0.3, 1)";
+          SoundFX.beep(val === "CHẠY!");
+
+          idx++;
+          if (idx < steps.length) {
+            setTimeout(showStep, 780);
+          } else {
+            setTimeout(() => {
+              overlay.classList.remove("is-open");
+              if (race.phase === "COUNTDOWN") {
+                race.phase = "RUNNING";
+                race.directorState = "PACK";
+                race.directorTimer = 3.0;
+                setCameraCaption("XUẤT PHÁT!", "Tất cả vận động viên đang tăng tốc rời vạch xuất phát!", false);
+                updateUIChrome();
+              }
+            }, 520);
+          }
+        }
+        showStep();
+      }
+
+      function renderPodiumAvatar(racer) {
+        if (racer && racer.gender === "male" && ASSET_CONFIG.maleSprites && ASSET_CONFIG.maleSprites.happy) {
+          return `<img src="${ASSET_CONFIG.maleSprites.happy}" alt="${escapeHTML(racer.name)}" />`;
+        }
+        if (racer && racer.gender === "female" && isSpriteReady(femaleSpriteImages.happy)) {
+          const src = femaleSpriteImages.happy.src || ASSET_CONFIG.femaleSprites.happy;
+          return `<img src="${src}" alt="${escapeHTML(racer.name)}" />`;
+        }
+        return renderMiniChibiSVG(racer ? racer.themeIdx : 0);
+      }
+
+      function renderMiniChibiSVG(themeIdx) {
+        const t = CHIBI_THEMES[themeIdx % CHIBI_THEMES.length];
+        return `<svg viewBox="0 0 80 80" width="100%" height="100%">
+          <circle cx="24" cy="22" r="8" fill="${t.hood}" stroke="#1e293b" stroke-width="2.5"/>
+          <circle cx="56" cy="22" r="8" fill="${t.hood}" stroke="#1e293b" stroke-width="2.5"/>
+          <rect x="26" y="54" width="28" height="18" rx="9" fill="${t.body}" stroke="#1e293b" stroke-width="2.5"/>
+          <circle cx="40" cy="39" r="21" fill="${t.hood}" stroke="#1e293b" stroke-width="2.5"/>
+          <ellipse cx="40" cy="42" rx="16" ry="14" fill="#ffedd5"/>
+          <path d="M29 40 Q33 34 37 40" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M43 40 Q47 34 51 40" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M33 46 Q40 54 47 46 Z" fill="#ef4444" stroke="#1e293b" stroke-width="2"/>
+        </svg>`;
+      }
+
+      function openVictoryModal() {
+        if (race.victoryShown) return;
+        race.victoryShown = true;
+
+        const sorted = getSortedRacers();
+        const podiumOrder = [
+          { rank: 2, cls: "p2", label: "HẠNG 2", r: sorted[1] },
+          { rank: 1, cls: "p1", label: "HẠNG 1", r: sorted[0] },
+          { rank: 3, cls: "p3", label: "HẠNG 3", r: sorted[2] }
+        ].filter((item) => item.r);
+
+        document.getElementById("victory-podium").innerHTML = podiumOrder
+          .map(
+            (item) => `<div class="podium-slot ${item.cls}">
+              <div class="podium-avatar">${renderPodiumAvatar(item.r)}</div>
+              <div class="podium-name">${escapeHTML(item.r.name)}</div>
+              <div class="podium-step">${item.label}</div>
+            </div>`
+          )
+          .join("");
+
+        document.getElementById("victory-ranking-body").innerHTML = sorted
+          .map((r, idx) => {
+            const pct = Math.max(0, Math.min(100, Math.round(((r.x - START_X) / (FINISH_X - START_X)) * 100)));
+            const medal = idx === 0 ? "🥇 Hạng 1" : idx === 1 ? "🥈 Hạng 2" : idx === 2 ? "🥉 Hạng 3" : `Hạng ${idx + 1}`;
+            const timeText = r.finished ? `${r.finishTime.toFixed(2)} giây` : "Chưa cán đích";
+            return `<tr>
+              <td>${medal}</td>
+              <td>${escapeHTML(r.name)}</td>
+              <td>${r.finished ? "100%" : pct + "%"}</td>
+              <td>${timeText}</td>
+            </tr>`;
+          })
+          .join("");
+
+        document.getElementById("modal-victory").classList.add("is-open");
+      }
+
+      /* =====================================================================
+         10. CÀI ĐẶT GIÁO VIÊN & TIỆN ÍCH (LOCALSTORAGE, JSON, FULLSCREEN)
+      ===================================================================== */
+      function openSettingsModal() {
+        if (race.phase === "RUNNING") {
+          race.phase = "PAUSED";
+          updateUIChrome();
+        }
+        draftSettings = {
+          mode: settings.mode,
+          teamCount: settings.teamCount,
+          teamNames: settings.teamNames.slice(),
+          students: settings.students.slice(),
+          raceDurationSec: settings.raceDurationSec,
+          obstacleCount: settings.obstacleCount
+        };
+        renderSettingsForm();
+        document.getElementById("modal-settings").classList.add("is-open");
+      }
+
+      function renderSettingsForm() {
+        document.getElementById("mode-btn-individual").classList.toggle("is-selected", draftSettings.mode === "individual");
+        document.getElementById("mode-btn-team").classList.toggle("is-selected", draftSettings.mode === "team");
+        document.getElementById("team-config-block").style.display = draftSettings.mode === "team" ? "block" : "none";
+        document.getElementById("input-team-count").value = String(draftSettings.teamCount);
+        document.getElementById("input-race-duration").value = String(draftSettings.raceDurationSec);
+        document.getElementById("input-obstacle-count").value = String(draftSettings.obstacleCount);
+        document.getElementById("input-students-textarea").value = draftSettings.students.join("\n");
+        renderTeamNameInputs();
+        updateStudentCountLabel();
+      }
+
+      function renderTeamNameInputs() {
+        const container = document.getElementById("team-names-inputs");
+        let html = "";
+        for (let i = 0; i < draftSettings.teamCount; i++) {
+          const val = draftSettings.teamNames[i] || `Tổ ${i + 1}`;
+          html += `<input type="text" class="text-input team-name-field" data-idx="${i}" value="${escapeHTML(val)}" placeholder="Tên đội ${i + 1}" />`;
+        }
+        container.innerHTML = html;
+        container.querySelectorAll(".team-name-field").forEach((inp) => {
+          inp.addEventListener("input", () => {
+            draftSettings.teamNames[Number(inp.dataset.idx)] = inp.value;
+          });
+        });
+      }
+
+      function parseStudentsTextarea() {
+        return document
+          .getElementById("input-students-textarea")
+          .value.split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+      }
+
+      function updateStudentCountLabel() {
+        const n = parseStudentsTextarea().length;
+        document.getElementById("student-count-badge").textContent = `Đã nhận: ${n} học sinh`;
+      }
+
+      function commitSettings() {
+        const parsed = parseStudentsTextarea();
+        if (draftSettings.mode === "individual" && parsed.length < 2) {
+          showToast("Vui lòng nhập ít nhất 2 tên học sinh để thi đua!", "error");
+          return;
+        }
+        settings.mode = draftSettings.mode;
+        settings.teamCount = Number(document.getElementById("input-team-count").value) || 4;
+        settings.teamNames = DEFAULT_TEAM_NAMES.map((d, i) => (draftSettings.teamNames[i] || "").trim() || d);
+        settings.students = parsed.length > 0 ? parsed : DEFAULT_STUDENTS.slice();
+        settings.raceDurationSec = Number(document.getElementById("input-race-duration").value) || 25;
+        settings.obstacleCount = Number(document.getElementById("input-obstacle-count").value) || 10;
+
+        persistSettings();
+        document.getElementById("modal-settings").classList.remove("is-open");
+        buildWorldAndRacers();
+        showToast("Đã lưu cài đặt và tạo đường đua chướng ngại vật mới!", "success");
+      }
+
+      function closeAllModals() {
+        document.querySelectorAll(".modal-backdrop").forEach((m) => m.classList.remove("is-open"));
+      }
+
+      function showConfirm(title, message, onOk) {
+        document.getElementById("confirm-title").textContent = title;
+        document.getElementById("confirm-msg").textContent = message;
+        confirmCallback = onOk;
+        document.getElementById("modal-confirm").classList.add("is-open");
+      }
+
+      let toastTimer = null;
+      function showToast(msg, type) {
+        const el = document.getElementById("toast-banner");
+        el.textContent = msg;
+        el.className = "toast-banner is-shown" + (type === "success" ? " is-success" : type === "error" ? " is-error" : "");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("is-shown"), 2600);
+      }
+
+      function toggleFullscreen() {
+        const doc = document;
+        const root = document.documentElement;
+        if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
+          const req = root.requestFullscreen || root.webkitRequestFullscreen;
+          if (req) req.call(root).catch(() => showToast("Nhấn phím F11 để bật chế độ toàn màn hình!", ""));
+        } else {
+          const exit = doc.exitFullscreen || doc.webkitExitFullscreen;
+          if (exit) exit.call(doc).catch(() => {});
+        }
+      }
+
+      function updateFullscreenLabel() {
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        document.getElementById("label-fullscreen").textContent = isFs ? "Thu nhỏ" : "Toàn màn hình";
+      }
+
+      /* =====================================================================
+         11. GẮN SỰ KIỆN & VÒNG LẶP CHÍNH
+      ===================================================================== */
+      function bindEvents() {
+        document.getElementById("btn-start-race").addEventListener("click", startRaceWithCountdown);
+
+        document.getElementById("btn-sound").addEventListener("click", () => {
+          SoundFX.enabled = !SoundFX.enabled;
+          settings.soundEnabled = SoundFX.enabled;
+          persistSettings();
+          updateUIChrome();
+          if (SoundFX.enabled) SoundFX.beep(false);
+        });
+
+        document.getElementById("btn-fullscreen").addEventListener("click", toggleFullscreen);
+        document.addEventListener("fullscreenchange", updateFullscreenLabel);
+        document.addEventListener("webkitfullscreenchange", updateFullscreenLabel);
+
+        document.getElementById("btn-settings").addEventListener("click", openSettingsModal);
+
+        document.getElementById("btn-reset").addEventListener("click", () => {
+          if (race.phase === "READY") {
+            buildWorldAndRacers();
+            showToast("Đã đổi ngẫu nhiên chướng ngại vật mới!", "success");
+            return;
+          }
+          showConfirm(
+            "Đua lại ván mới?",
+            "Đường đua sẽ tạo mới toàn bộ chướng ngại vật ngẫu nhiên và đưa các bạn về vạch Xuất phát.",
+            () => {
+              buildWorldAndRacers();
+              showToast("Đã tạo đường đua ngẫu nhiên mới!", "success");
+            }
+          );
+        });
+
+        // Click directly on canvas to zoom onto the nearest runner!
+        raceCanvas.addEventListener("click", (e) => {
+          const rect = raceCanvas.getBoundingClientRect();
+          const dpr = raceCanvas.width / Math.max(1, rect.width);
+          const cx = (e.clientX - rect.left) * dpr;
+          const cy = (e.clientY - rect.top) * dpr;
+          const totalScale = (raceCanvas.height / WORLD_H) * race.camZoom;
+          const wx = (cx - raceCanvas.width * 0.5) / totalScale + race.camX;
+          const wy = (cy - raceCanvas.height * 0.5) / totalScale + race.camY;
+
+          let best = null;
+          let bestDist = 48;
+          race.racers.forEach((r) => {
+            const d = Math.hypot(r.x - wx, r.y - wy);
+            if (d < bestDist) {
+              bestDist = d;
+              best = r;
+            }
+          });
+          if (best) focusSpecificRacer(best.id);
+        });
+
+        // Victory modal controls
+        document.getElementById("btn-victory-restart").addEventListener("click", () => {
+          buildWorldAndRacers();
+          startRaceWithCountdown();
+        });
+        document.getElementById("btn-victory-close").addEventListener("click", () => {
+          document.getElementById("modal-victory").classList.remove("is-open");
+        });
+
+        // Settings modal controls
+        document.getElementById("btn-close-settings").addEventListener("click", () => {
+          document.getElementById("modal-settings").classList.remove("is-open");
+        });
+        document.getElementById("btn-cancel-settings").addEventListener("click", () => {
+          document.getElementById("modal-settings").classList.remove("is-open");
+        });
+        document.getElementById("btn-save-settings").addEventListener("click", commitSettings);
+
+        document.getElementById("mode-btn-individual").addEventListener("click", () => {
+          draftSettings.mode = "individual";
+          document.getElementById("mode-btn-individual").classList.add("is-selected");
+          document.getElementById("mode-btn-team").classList.remove("is-selected");
+          document.getElementById("team-config-block").style.display = "none";
+        });
+
+        document.getElementById("mode-btn-team").addEventListener("click", () => {
+          draftSettings.mode = "team";
+          document.getElementById("mode-btn-team").classList.add("is-selected");
+          document.getElementById("mode-btn-individual").classList.remove("is-selected");
+          document.getElementById("team-config-block").style.display = "block";
+        });
+
+        document.getElementById("input-team-count").addEventListener("change", (e) => {
+          draftSettings.teamCount = Number(e.target.value) || 4;
+          renderTeamNameInputs();
+        });
+
+        document.getElementById("input-students-textarea").addEventListener("input", updateStudentCountLabel);
+
+        document.getElementById("btn-sample-10").addEventListener("click", () => {
+          document.getElementById("input-students-textarea").value = DEFAULT_STUDENTS.join("\n");
+          updateStudentCountLabel();
+        });
+
+        document.getElementById("btn-sample-30").addEventListener("click", () => {
+          const s30 = [
+            "Minh Anh", "Gia Bảo", "Bảo Ngọc", "Hoàng Nam", "Thảo Vy",
+            "Đức Minh", "Khánh Linh", "Tuấn Kiệt", "Hải Yến", "Quang Huy",
+            "Ngọc Diệp", "Anh Khoa", "Phương Anh", "Nhật Minh", "Thanh Trúc",
+            "Tiến Đạt", "Mỹ Duyên", "Gia Huy", "Khả Hân", "Trung Kiên",
+            "Lan Anh", "Quốc Bảo", "Yến Nhi", "Văn Dũng", "Thùy Linh",
+            "Hoàng Phúc", "Tường Vy", "Mạnh Hùng", "Châu Anh", "Bảo Long"
+          ];
+          document.getElementById("input-students-textarea").value = s30.join("\n");
+          updateStudentCountLabel();
+        });
+
+        document.getElementById("btn-sample-45").addEventListener("click", () => {
+          const names = [];
+          const firsts = ["Minh", "Gia", "Bảo", "Hoàng", "Thảo", "Đức", "Khánh", "Tuấn", "Hải", "Quang", "Ngọc", "Anh", "Phương", "Nhật", "Thanh"];
+          const lasts = ["Anh", "Bảo", "Ngọc", "Nam", "Vy", "Minh", "Linh", "Kiệt", "Yến", "Huy", "Diệp", "Khoa", "Trúc", "Đạt", "Long"];
+          for (let i = 0; i < 45; i++) {
+            names.push(`${firsts[i % firsts.length]} ${lasts[Math.floor(i / 3) % lasts.length]} ${i + 1}`);
+          }
+          document.getElementById("input-students-textarea").value = names.join("\n");
+          updateStudentCountLabel();
+        });
+
+        document.getElementById("btn-clear-students").addEventListener("click", () => {
+          document.getElementById("input-students-textarea").value = "";
+          updateStudentCountLabel();
+        });
+
+        // Export / Import JSON
+        document.getElementById("btn-export-json").addEventListener("click", () => {
+          const payload = {
+            mode: draftSettings.mode,
+            teamCount: Number(document.getElementById("input-team-count").value) || 4,
+            teamNames: draftSettings.teamNames,
+            students: parseStudentsTextarea(),
+            raceDurationSec: Number(document.getElementById("input-race-duration").value) || 25,
+            obstacleCount: Number(document.getElementById("input-obstacle-count").value) || 10
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "duong-dua-lop-hoc.json";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast("Đã xuất danh sách (.json)!", "success");
+        });
+
+        document.getElementById("btn-import-json").addEventListener("click", () => {
+          document.getElementById("input-import-file").click();
+        });
+
+        document.getElementById("input-import-file").addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const d = JSON.parse(String(ev.target.result || "{}"));
+              if (Array.isArray(d.students) && d.students.length > 0) draftSettings.students = d.students.map((s) => String(s).trim()).filter(Boolean);
+              if (d.mode === "individual" || d.mode === "team") draftSettings.mode = d.mode;
+              if (Number.isInteger(d.teamCount) && d.teamCount >= 2 && d.teamCount <= 6) draftSettings.teamCount = d.teamCount;
+              if (Array.isArray(d.teamNames)) draftSettings.teamNames = DEFAULT_TEAM_NAMES.map((x, i) => d.teamNames[i] || x);
+              if ([16, 25, 38].includes(Number(d.raceDurationSec))) draftSettings.raceDurationSec = Number(d.raceDurationSec);
+              if ([7, 10, 14].includes(Number(d.obstacleCount))) draftSettings.obstacleCount = Number(d.obstacleCount);
+              renderSettingsForm();
+              showToast("Đã nhập dữ liệu! Nhấn Lưu cài đặt để áp dụng.", "success");
+            } catch (err) {
+              showToast("Tệp JSON không hợp lệ!", "error");
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = "";
+        });
+
+        // Confirm Dialog
+        document.getElementById("btn-confirm-cancel").addEventListener("click", () => {
+          document.getElementById("modal-confirm").classList.remove("is-open");
+          confirmCallback = null;
+        });
+        document.getElementById("btn-confirm-ok").addEventListener("click", () => {
+          document.getElementById("modal-confirm").classList.remove("is-open");
+          if (typeof confirmCallback === "function") confirmCallback();
+          confirmCallback = null;
+        });
+
+        // Spacebar shortcut to Start / Pause race
+        document.addEventListener("keydown", (e) => {
+          const tag = (e.target && e.target.tagName) || "";
+          if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+          if (document.querySelector(".modal-backdrop.is-open")) return;
+          if (e.code === "Space") {
+            e.preventDefault();
+            startRaceWithCountdown();
+          }
+        });
+
+        window.addEventListener("resize", () => {
+          resizeRaceCanvas();
+          Confetti.resize();
+        });
+      }
+
+      let lastFrameTime = performance.now();
+      function mainLoop(now) {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        const vp = document.getElementById("camera-viewport");
+        const vw = (vp && vp.clientWidth) || 1000;
+        const vh = (vp && vp.clientHeight) || 420;
+
+        updateRacePhysics(dt);
+        updateBroadcastCamera(dt, vw, vh);
+        renderRaceFrame();
+
+        requestAnimationFrame(mainLoop);
+      }
+
+      function initApp() {
+        loadSettings();
+        preloadCustomAvatars();
+        Confetti.init();
+        bindEvents();
+        buildWorldAndRacers();
+        lastFrameTime = performance.now();
+        requestAnimationFrame(mainLoop);
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "Vượt Chướng Ngại Vật",
+  "description": "Trò chơi lớp học tương tác chạy offline chuẩn tỉ lệ máy chiếu 16:9 dành cho giáo viên và học sinh.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
