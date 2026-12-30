@@ -8,6 +8,12 @@
   <meta property="og:title" content="Vượt Chướng Ngại Vật - Đường Đua Lớp Học" />
   <meta property="og:description" content="Trò chơi chạy đua vượt chướng ngại vật ngẫu nhiên cho lớp học, chạy offline chuẩn tỉ lệ máy chiếu 16:9 với máy quay tự động zoom cận cảnh." />
   <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#38bdf8" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Đua Lớp Học" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="/assets/aistudio/cc169a60-469b-4a71-94d3-dd721d348303_f2d2321c.png" />
   <style>
     /* =====================================================================
@@ -219,6 +225,54 @@
       border-color: #fda4af;
       color: #be123c;
       box-shadow: 0 calc(0.2 * var(--u)) 0 #fb7185;
+    }
+
+    .ctrl-btn.btn-install {
+      display: none;
+      background: #dcfce7;
+      border-color: #4ade80;
+      color: #166534;
+      box-shadow: 0 calc(0.2 * var(--u)) 0 #22c55e;
+    }
+
+    .ctrl-btn.btn-install.is-visible {
+      display: inline-flex;
+    }
+
+    .offline-badge {
+      position: absolute;
+      left: calc(1.8 * var(--u));
+      bottom: calc(1.4 * var(--u));
+      z-index: 45;
+      display: none;
+      align-items: center;
+      gap: calc(0.55 * var(--u));
+      padding: calc(0.5 * var(--u)) calc(1.05 * var(--u));
+      border-radius: calc(0.85 * var(--u));
+      background: rgba(245, 158, 11, 0.96);
+      border: calc(0.14 * var(--u)) solid #fef3c7;
+      color: #ffffff;
+      font-size: calc(1.02 * var(--u));
+      font-weight: 800;
+      box-shadow: 0 calc(0.35 * var(--u)) calc(0.9 * var(--u)) rgba(15, 23, 42, 0.24);
+      pointer-events: none;
+    }
+
+    .offline-badge.is-visible {
+      display: inline-flex;
+    }
+
+    .offline-dot {
+      width: calc(0.68 * var(--u));
+      height: calc(0.68 * var(--u));
+      border-radius: 50%;
+      background: #ffffff;
+      animation: offlinePulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes offlinePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
     }
 
     .ctrl-icon {
@@ -1171,6 +1225,15 @@
       <div class="top-meta" id="top-meta-text">Trò chơi được tạo bởi SlideLab</div>
 
       <div class="top-controls">
+        <button type="button" class="ctrl-btn btn-install" id="btn-install-pwa" title="Cài đặt ứng dụng về máy để chơi không cần mạng">
+          <svg class="ctrl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span id="label-install-pwa">Cài ứng dụng</span>
+        </button>
+
         <button type="button" class="ctrl-btn" id="btn-sound" title="Bật hoặc tắt âm thanh">
           <svg class="ctrl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"></polygon>
@@ -1412,6 +1475,26 @@
             <button type="button" class="ctrl-btn" id="btn-cancel-settings">Đóng</button>
             <button type="button" class="btn-big-action" id="btn-save-settings" style="padding: calc(0.68 * var(--u)) calc(2 * var(--u)); font-size: calc(1.32 * var(--u));">Lưu cài đặt</button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Offline Mode Indicator -->
+    <div class="offline-badge" id="offline-badge" role="status" aria-live="polite">
+      <span class="offline-dot"></span>
+      <span>Chế độ ngoại tuyến — Đang chơi không cần mạng</span>
+    </div>
+
+    <!-- iOS Install Guide Dialog -->
+    <div class="modal-backdrop" id="modal-ios-install" role="dialog" aria-modal="true" aria-labelledby="ios-install-title">
+      <div class="modal-box confirm-card">
+        <h3 class="confirm-title" id="ios-install-title">Cài ứng dụng trên iPhone / iPad</h3>
+        <p class="confirm-msg" style="text-align:left; line-height:1.55;">
+          1. Nhấn nút <strong>Chia sẻ (Share)</strong> trên thanh công cụ trình duyệt Safari.<br />
+          2. Kéo xuống và chọn <strong>Thêm vào Màn hình chính (Add to Home Screen)</strong> để chơi offline bất cứ lúc nào.
+        </p>
+        <div class="confirm-btns">
+          <button type="button" class="btn-big-action" id="btn-close-ios-install" style="padding: calc(0.68 * var(--u)) calc(2 * var(--u)); font-size: calc(1.28 * var(--u));">Đã hiểu</button>
         </div>
       </div>
     </div>
@@ -4028,11 +4111,88 @@
         requestAnimationFrame(mainLoop);
       }
 
+      function initPWAInstallAndOffline() {
+        const installBtn = document.getElementById("btn-install-pwa");
+        const installLabel = document.getElementById("label-install-pwa");
+        const iosModal = document.getElementById("modal-ios-install");
+        const closeIosBtn = document.getElementById("btn-close-ios-install");
+        const offlineBadge = document.getElementById("offline-badge");
+
+        let deferredPrompt = null;
+        const isStandalone =
+          window.matchMedia("(display-mode: standalone)").matches ||
+          window.navigator.standalone === true;
+        const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent || "");
+
+        function syncInstallButton() {
+          if (!installBtn) return;
+          if (isStandalone) {
+            installBtn.classList.remove("is-visible");
+            return;
+          }
+          if (deferredPrompt) {
+            if (installLabel) installLabel.textContent = "Cài ứng dụng";
+            installBtn.classList.add("is-visible");
+          } else if (isIOS) {
+            if (installLabel) installLabel.textContent = "Cài lên máy";
+            installBtn.classList.add("is-visible");
+          } else {
+            installBtn.classList.remove("is-visible");
+          }
+        }
+
+        window.addEventListener("beforeinstallprompt", (e) => {
+          e.preventDefault();
+          deferredPrompt = e;
+          syncInstallButton();
+        });
+
+        window.addEventListener("appinstalled", () => {
+          deferredPrompt = null;
+          if (installBtn) installBtn.classList.remove("is-visible");
+          showToast("Đã cài ứng dụng! Bạn có thể mở chơi ngay cả khi không có mạng.", "success");
+        });
+
+        if (installBtn) {
+          installBtn.addEventListener("click", async () => {
+            if (deferredPrompt) {
+              deferredPrompt.prompt();
+              try {
+                const choice = await deferredPrompt.userChoice;
+                if (choice && choice.outcome === "accepted") {
+                  deferredPrompt = null;
+                  installBtn.classList.remove("is-visible");
+                }
+              } catch (err) {
+                console.warn("PWA install prompt:", err);
+              }
+            } else if (isIOS && iosModal) {
+              iosModal.classList.add("is-open");
+            }
+          });
+        }
+
+        if (closeIosBtn && iosModal) {
+          closeIosBtn.addEventListener("click", () => iosModal.classList.remove("is-open"));
+        }
+
+        function syncOnlineStatus() {
+          if (!offlineBadge) return;
+          offlineBadge.classList.toggle("is-visible", !navigator.onLine);
+        }
+
+        window.addEventListener("online", syncOnlineStatus);
+        window.addEventListener("offline", syncOnlineStatus);
+        syncInstallButton();
+        syncOnlineStatus();
+      }
+
       function initApp() {
         loadSettings();
         preloadCustomAvatars();
         Confetti.init();
         bindEvents();
+        initPWAInstallAndOffline();
         buildWorldAndRacers();
         lastFrameTime = performance.now();
         requestAnimationFrame(mainLoop);
